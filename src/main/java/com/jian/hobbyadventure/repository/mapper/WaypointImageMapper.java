@@ -24,6 +24,12 @@ public interface WaypointImageMapper {
             " ORDER BY image_order ASC</script>")
     List<WaypointImage> findAllByWaypointIds(@Param("waypointIds") List<Long> waypointIds);
 
+    @Select("<script>SELECT * FROM waypoint_images WHERE (waypoint_id, image_order) IN (" +
+            "SELECT waypoint_id, MIN(image_order) FROM waypoint_images WHERE waypoint_id IN " +
+            "<foreach collection='waypointIds' item='id' open='(' separator=',' close=')'>#{id}</foreach>" +
+            " GROUP BY waypoint_id)</script>")
+    List<WaypointImage> findFirstPerWaypoint(@Param("waypointIds") List<Long> waypointIds);
+
     @Delete("DELETE FROM waypoint_images WHERE waypoint_id = #{waypointId}")
     void deleteAllByWaypointId(Long waypointId);
 

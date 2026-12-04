@@ -48,7 +48,7 @@ public interface WaypointMapper {
     long countByUserExplorationId(Long userExplorationId);
 
     // userExplorationId별 가장 최근 여정 1건씩만 (구현은 WaypointMapper.xml, 서브쿼리+윈도우함수라 XML로 분리)
-    List<Waypoint> findLatestByUserExplorationIdIn(@Param("userExplorationIds") List<Long> userExplorationIds);
+    List<Waypoint> findLastPerUserExploration(@Param("userExplorationIds") List<Long> userExplorationIds);
 
     @Update("""
             UPDATE waypoints

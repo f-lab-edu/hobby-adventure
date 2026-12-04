@@ -57,7 +57,7 @@ public interface RecordMapper {
 
     @Select("<script>SELECT user_exploration_id FROM records WHERE user_exploration_id IN " +
             "<foreach collection='userExplorationIds' item='id' open='(' separator=',' close=')'>#{id}</foreach></script>")
-    List<Long> findUserExplorationIdsByUserExplorationIdIn(@Param("userExplorationIds") List<Long> userExplorationIds);
+    List<Long> findUserExplorationIdsWithRecord(@Param("userExplorationIds") List<Long> userExplorationIds);
 
     @Select("<script>SELECT * FROM records WHERE user_exploration_id IN " +
             "<foreach collection='userExplorationIds' item='id' open='(' separator=',' close=')'>#{id}</foreach></script>")

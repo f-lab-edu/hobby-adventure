@@ -4,54 +4,50 @@
 
 <mapper namespace="com.jian.hobbyadventure.repository.mapper.UserExplorationMapper">
 
-    <select id="findAllByCondition" resultType="com.jian.hobbyadventure.domain.UserExploration">
-        SELECT * FROM user_explorations
+    <sql id="listCondition">
         <where>
-            user_id = #{userId}
-            AND status = #{status}
-            <if test="explorationIds != null">
-                AND exploration_id IN
-                <foreach collection="explorationIds" item="id" open="(" separator="," close=")">
-                    #{id}
-                </foreach>
+            user_id = #{condition.userId}
+            AND status = #{condition.status}
+            <if test="condition.explorationIds != null">
+                <choose>
+                    <when test="condition.explorationIds.isEmpty()">AND FALSE</when>
+                    <otherwise>
+                        AND exploration_id IN
+                        <foreach collection="condition.explorationIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+                    </otherwise>
+                </choose>
             </if>
-            <if test="userExplorationIds != null">
-                AND id IN
-                <foreach collection="userExplorationIds" item="id" open="(" separator="," close=")">
-                    #{id}
-                </foreach>
+            <if test="condition.userExplorationIds != null">
+                <choose>
+                    <when test="condition.userExplorationIds.isEmpty()">AND FALSE</when>
+                    <otherwise>
+                        AND id IN
+                        <foreach collection="condition.userExplorationIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+                    </otherwise>
+                </choose>
             </if>
         </where>
-        <choose>
-            <when test="status.name() == 'STARTED'">ORDER BY created_at DESC, id DESC</when>
-            <otherwise>ORDER BY completed_at DESC, id DESC</otherwise>
-        </choose>
+    </sql>
+
+    <select id="findPage" resultType="com.jian.hobbyadventure.domain.UserExploration">
+        SELECT * FROM user_explorations
+        <include refid="listCondition"/>
+        ORDER BY completed_at DESC, id DESC
         LIMIT #{size} OFFSET #{offset}
     </select>
 
-    <select id="countByCondition" resultType="long">
-        SELECT COUNT(*) FROM user_explorations
-        <where>
-            user_id = #{userId}
-            AND status = #{status}
-            <if test="explorationIds != null">
-                AND exploration_id IN
-                <foreach collection="explorationIds" item="id" open="(" separator="," close=")">
-                    #{id}
-                </foreach>
-            </if>
-            <if test="userExplorationIds != null">
-                AND id IN
-                <foreach collection="userExplorationIds" item="id" open="(" separator="," close=")">
-                    #{id}
-                </foreach>
-            </if>
-        </where>
+    <select id="findAll" resultType="com.jian.hobbyadventure.domain.UserExploration">
+        SELECT * FROM user_explorations
+        <include refid="listCondition"/>
     </select>
 
-    <select id="findIdsByUserIdAndStatus" resultType="long">
+    <select id="count" resultType="long">
+        SELECT COUNT(*) FROM user_explorations
+        <include refid="listCondition"/>
+    </select>
+
+    <select id="findIds" resultType="long">
         SELECT id FROM user_explorations WHERE user_id = #{userId} AND status = #{status}
     </select>
-
 
 </mapper>
