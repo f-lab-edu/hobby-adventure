@@ -1,4 +1,4 @@
-package com.jian.hobbyadventure.repository;
+package com.jian.hobbyadventure.repository.mapper;
 
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;

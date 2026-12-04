@@ -8,7 +8,7 @@ import com.jian.hobbyadventure.dto.request.SignupRequest;
 import com.jian.hobbyadventure.dto.response.DeleteAccountResponse;
 import com.jian.hobbyadventure.dto.response.LoginResponse;
 import com.jian.hobbyadventure.dto.response.UserProfileResponse;
-import com.jian.hobbyadventure.repository.UserMapper;
+import com.jian.hobbyadventure.repository.mapper.UserMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.password.PasswordEncoder;

@@ -8,7 +8,7 @@ import com.jian.hobbyadventure.dto.request.SignupRequest;
 import com.jian.hobbyadventure.dto.response.DeleteAccountResponse;
 import com.jian.hobbyadventure.dto.response.LoginResponse;
 import com.jian.hobbyadventure.dto.response.UserProfileResponse;
-import com.jian.hobbyadventure.repository.UserMapper;
+import com.jian.hobbyadventure.repository.mapper.UserMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;

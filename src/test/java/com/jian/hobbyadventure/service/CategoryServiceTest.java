@@ -2,7 +2,7 @@ package com.jian.hobbyadventure.service;
 
 import com.jian.hobbyadventure.domain.Category;
 import com.jian.hobbyadventure.dto.response.CategoryResponse;
-import com.jian.hobbyadventure.repository.CategoryMapper;
+import com.jian.hobbyadventure.repository.mapper.CategoryMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;

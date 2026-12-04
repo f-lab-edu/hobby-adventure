@@ -1,8 +1,8 @@
 package com.jian.hobbyadventure.scheduler;
 
 import com.jian.hobbyadventure.dto.message.ViewEventMessage;
-import com.jian.hobbyadventure.repository.ExplorationMapper;
-import com.jian.hobbyadventure.repository.ProcessedViewEventMapper;
+import com.jian.hobbyadventure.repository.mapper.ExplorationMapper;
+import com.jian.hobbyadventure.repository.mapper.ProcessedViewEventMapper;
 import io.awspring.cloud.sqs.annotation.SqsListener;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
