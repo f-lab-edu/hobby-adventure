@@ -16,6 +16,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -48,8 +50,8 @@ public class RecordController {
             @RequestHeader("X-User-Id") Long userId,
             @RequestParam(required = false) Long categoryId,
             @RequestParam(required = false) Long explorationId,
-            @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "10") int size) {
+            @RequestParam(defaultValue = "1") @Min(1) int page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
         RecordSearchCondition condition = new RecordSearchCondition(categoryId, explorationId);
         return ResponseEntity.ok(recordService.getRecords(userId, condition, page, size));
     }

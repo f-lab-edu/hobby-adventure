@@ -165,4 +165,16 @@ class RecordControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.recordId").value(1L));
     }
+
+    @Test
+    void getRecords_page가_1보다_작으면_400을_반환한다() throws Exception {
+        mockMvc.perform(get("/api/v1/records").header("X-User-Id", 1L).param("page", "0"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void getRecords_size가_100보다_크면_400을_반환한다() throws Exception {
+        mockMvc.perform(get("/api/v1/records").header("X-User-Id", 1L).param("size", "101"))
+                .andExpect(status().isBadRequest());
+    }
 }

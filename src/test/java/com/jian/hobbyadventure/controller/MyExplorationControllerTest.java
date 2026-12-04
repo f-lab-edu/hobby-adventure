@@ -127,4 +127,16 @@ class MyExplorationControllerTest {
                         .header("X-User-Id", 1L))
                 .andExpect(status().isConflict());
     }
+
+    @Test
+    void getMyExplorations_page가_1보다_작으면_400을_반환한다() throws Exception {
+        mockMvc.perform(get("/api/v1/my-explorations").header("X-User-Id", 1L).param("page", "0"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void getMyExplorations_size가_100보다_크면_400을_반환한다() throws Exception {
+        mockMvc.perform(get("/api/v1/my-explorations").header("X-User-Id", 1L).param("size", "101"))
+                .andExpect(status().isBadRequest());
+    }
 }
