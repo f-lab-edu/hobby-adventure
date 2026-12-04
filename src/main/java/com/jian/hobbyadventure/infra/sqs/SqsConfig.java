@@ -1,4 +1,4 @@
-package com.jian.hobbyadventure.common.config;
+package com.jian.hobbyadventure.infra.sqs;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
