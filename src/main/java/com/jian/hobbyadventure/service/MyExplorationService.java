@@ -220,11 +220,9 @@ public class MyExplorationService {
             throw new BusinessException(ErrorCode.FORBIDDEN);
         }
 
-        if (userExploration.getStatus() == ExplorationStatus.COMPLETED) {
+        if (userExplorationMapper.complete(userExplorationId) == 0) {
             throw new BusinessException(ErrorCode.INVALID_STATE);
         }
-
-        userExplorationMapper.complete(userExplorationId);
 
         return new CompleteExplorationResponse(userExplorationId);
     }
