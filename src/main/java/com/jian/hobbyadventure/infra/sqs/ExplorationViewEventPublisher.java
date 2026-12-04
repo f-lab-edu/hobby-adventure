@@ -1,4 +1,4 @@
-package com.jian.hobbyadventure.service;
+package com.jian.hobbyadventure.infra.sqs;
 
 import com.jian.hobbyadventure.dto.message.ViewEventMessage;
 import lombok.extern.slf4j.Slf4j;
@@ -19,7 +19,7 @@ public class ExplorationViewEventPublisher {
     private final BlockingQueue<ViewEventMessage> pendingEvents = new ArrayBlockingQueue<>(QUEUE_CAPACITY);
 
     public void publish(Long explorationId) {
-        ViewEventMessage message = new ViewEventMessage(
+        ViewEventMessage message = ViewEventMessage.of(
                 UUID.randomUUID().toString(),
                 explorationId
         );

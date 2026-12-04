@@ -1,7 +1,6 @@
-package com.jian.hobbyadventure.scheduler;
+package com.jian.hobbyadventure.infra.sqs;
 
 import com.jian.hobbyadventure.dto.message.ViewEventMessage;
-import com.jian.hobbyadventure.service.ExplorationViewEventPublisher;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;

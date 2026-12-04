@@ -1,4 +1,4 @@
-package com.jian.hobbyadventure.scheduler;
+package com.jian.hobbyadventure.infra.sqs;
 
 import com.jian.hobbyadventure.dto.message.ViewEventMessage;
 import com.jian.hobbyadventure.repository.mapper.ExplorationMapper;
@@ -22,8 +22,8 @@ public class ExplorationViewIngestionWorker {
     public void receive(String messageBody) {
         ViewEventMessage event = jsonMapper.readValue(messageBody, ViewEventMessage.class);
 
-        if (processedViewEventMapper.insertIfAbsent(event.viewEventId()) > 0) {
-            explorationMapper.incrementViewCount(event.explorationId(), 1L);
+        if (processedViewEventMapper.insertIfAbsent(event.getViewEventId()) > 0) {
+            explorationMapper.incrementViewCount(event.getExplorationId(), 1L);
         }
     }
 }
