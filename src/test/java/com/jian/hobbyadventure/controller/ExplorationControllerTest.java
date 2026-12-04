@@ -103,4 +103,16 @@ class ExplorationControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("요청하신 정보를 찾을 수 없습니다."));
     }
+
+    @Test
+    void getExplorations_page가_1보다_작으면_400을_반환한다() throws Exception {
+        mockMvc.perform(get("/api/v1/explorations").param("page", "0"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void getExplorations_size가_100보다_크면_400을_반환한다() throws Exception {
+        mockMvc.perform(get("/api/v1/explorations").param("size", "101"))
+                .andExpect(status().isBadRequest());
+    }
 }
