@@ -173,7 +173,7 @@ public class RecordService {
 
     @Transactional
     public UpdateRecordResponse updateRecord(Long userId, Long recordId, UpdateRecordRequest request, List<MultipartFile> newImages) {
-        Record record = recordMapper.findById(recordId)
+        Record record = recordMapper.findByIdForUpdate(recordId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
 
         UserExploration userExploration = userExplorationMapper.findById(record.getUserExplorationId())

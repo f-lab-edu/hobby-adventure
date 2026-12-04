@@ -26,6 +26,9 @@ public interface RecordMapper {
     @Select("SELECT * FROM records WHERE id = #{id}")
     Optional<Record> findById(Long id);
 
+    @Select("SELECT * FROM records WHERE id = #{id} FOR UPDATE")
+    Optional<Record> findByIdForUpdate(Long id);
+
     @Select("SELECT * FROM records WHERE user_exploration_id = #{userExplorationId}")
     Optional<Record> findByUserExplorationId(Long userExplorationId);
 

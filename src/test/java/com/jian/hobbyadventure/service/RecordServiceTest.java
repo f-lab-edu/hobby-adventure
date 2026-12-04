@@ -303,7 +303,7 @@ class RecordServiceTest {
     @Test
     void updateRecord_성공_시_recordMapper_update가_호출된다() {
         Record savedRecord = createRecord(1L, 1L);
-        when(recordMapper.findById(1L)).thenReturn(Optional.of(savedRecord));
+        when(recordMapper.findByIdForUpdate(1L)).thenReturn(Optional.of(savedRecord));
         when(userExplorationMapper.findById(1L)).thenReturn(Optional.of(createUserExploration(1L, 1L, 10L, ExplorationStatus.COMPLETED)));
         when(recordImageMapper.findAllByRecordId(1L)).thenReturn(List.of());
 
@@ -315,7 +315,7 @@ class RecordServiceTest {
 
     @Test
     void updateRecord_존재하지_않는_기록_시_NOT_FOUND를_던진다() {
-        when(recordMapper.findById(1L)).thenReturn(Optional.empty());
+        when(recordMapper.findByIdForUpdate(1L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> recordService.updateRecord(1L, 1L, new UpdateRecordRequest(null, null, null, null, null, null, null), null))
                 .isInstanceOf(BusinessException.class)
@@ -325,7 +325,7 @@ class RecordServiceTest {
 
     @Test
     void updateRecord_다른_유저의_기록_시_FORBIDDEN을_던진다() {
-        when(recordMapper.findById(1L)).thenReturn(Optional.of(createRecord(1L, 1L)));
+        when(recordMapper.findByIdForUpdate(1L)).thenReturn(Optional.of(createRecord(1L, 1L)));
         when(userExplorationMapper.findById(1L)).thenReturn(Optional.of(createUserExploration(1L, 2L, 10L, ExplorationStatus.COMPLETED)));
 
         assertThatThrownBy(() -> recordService.updateRecord(1L, 1L, new UpdateRecordRequest(null, null, null, null, null, null, null), null))
@@ -336,7 +336,7 @@ class RecordServiceTest {
 
     @Test
     void updateRecord_삭제할_사진_id가_존재하지_않으면_NOT_FOUND를_던진다() {
-        when(recordMapper.findById(1L)).thenReturn(Optional.of(createRecord(1L, 1L)));
+        when(recordMapper.findByIdForUpdate(1L)).thenReturn(Optional.of(createRecord(1L, 1L)));
         when(userExplorationMapper.findById(1L)).thenReturn(Optional.of(createUserExploration(1L, 1L, 10L, ExplorationStatus.COMPLETED)));
         when(recordImageMapper.findAllByRecordId(1L)).thenReturn(List.of());
 
@@ -350,7 +350,7 @@ class RecordServiceTest {
 
     @Test
     void updateRecord_기존사진과_삭제요청_새사진을_합쳐서_10장_초과면_IMAGE_LIMIT_EXCEEDED를_던진다() {
-        when(recordMapper.findById(1L)).thenReturn(Optional.of(createRecord(1L, 1L)));
+        when(recordMapper.findByIdForUpdate(1L)).thenReturn(Optional.of(createRecord(1L, 1L)));
         when(userExplorationMapper.findById(1L)).thenReturn(Optional.of(createUserExploration(1L, 1L, 10L, ExplorationStatus.COMPLETED)));
         when(recordImageMapper.findAllByRecordId(1L)).thenReturn(List.of());
 
@@ -367,7 +367,7 @@ class RecordServiceTest {
 
     @Test
     void updateRecord_새사진만_추가하면_기존사진은_그대로_유지된다() {
-        when(recordMapper.findById(1L)).thenReturn(Optional.of(createRecord(1L, 1L)));
+        when(recordMapper.findByIdForUpdate(1L)).thenReturn(Optional.of(createRecord(1L, 1L)));
         when(userExplorationMapper.findById(1L)).thenReturn(Optional.of(createUserExploration(1L, 1L, 10L, ExplorationStatus.COMPLETED)));
         RecordImage existingImage = createRecordImage(1L, "records/1/old.jpg", 1);
         when(recordImageMapper.findAllByRecordId(1L)).thenReturn(List.of(existingImage));
@@ -384,7 +384,7 @@ class RecordServiceTest {
 
     @Test
     void updateRecord_삭제할_사진_id만_지워지고_나머지는_유지된다() {
-        when(recordMapper.findById(1L)).thenReturn(Optional.of(createRecord(1L, 1L)));
+        when(recordMapper.findByIdForUpdate(1L)).thenReturn(Optional.of(createRecord(1L, 1L)));
         when(userExplorationMapper.findById(1L)).thenReturn(Optional.of(createUserExploration(1L, 1L, 10L, ExplorationStatus.COMPLETED)));
         RecordImage toDelete = createRecordImage(1L, "records/1/a.jpg", 1);
         RecordImage toKeep = createRecordImage(2L, "records/1/b.jpg", 2);
