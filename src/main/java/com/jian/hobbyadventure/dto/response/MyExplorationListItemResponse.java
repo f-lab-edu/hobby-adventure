@@ -22,9 +22,7 @@ public class MyExplorationListItemResponse {
     private final ExplorationStatus status;
     private final LocalDateTime startedAt;
     private final LocalDateTime completedAt;
-    private final LocalDateTime lastWaypointCheckedAt;
-    private final String lastWaypointMemo;
-    private final String lastWaypointThumbnailUrl;
+    private final LastWaypointSummary lastWaypoint;
     private final RecordSummary record;
 
     public static MyExplorationListItemResponse from(UserExploration ue, Exploration e, String categoryName, String thumbnailUrl,
@@ -40,9 +38,7 @@ public class MyExplorationListItemResponse {
                 ue.getStatus(),
                 ue.getCreatedAt(),
                 ue.getCompletedAt(),
-                lastWaypoint != null ? lastWaypoint.checkedAt() : null,
-                lastWaypoint != null ? lastWaypoint.memo() : null,
-                lastWaypoint != null ? lastWaypoint.thumbnailUrl() : null,
+                lastWaypoint,
                 record
         );
     }
