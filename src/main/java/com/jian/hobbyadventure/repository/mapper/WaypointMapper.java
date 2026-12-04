@@ -25,6 +25,9 @@ public interface WaypointMapper {
     @Select("SELECT * FROM waypoints WHERE id = #{id}")
     Optional<Waypoint> findById(Long id);
 
+    @Select("SELECT * FROM waypoints WHERE id = #{id} FOR UPDATE")
+    Optional<Waypoint> findByIdForUpdate(Long id);
+
     @Select("""
             <script>
             SELECT * FROM waypoints WHERE user_exploration_id = #{userExplorationId}

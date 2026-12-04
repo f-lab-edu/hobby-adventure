@@ -118,7 +118,7 @@ public class WaypointService {
 
     @Transactional
     public UpdateWaypointResponse updateWaypoint(Long userId, Long waypointId, UpdateWaypointRequest request, List<MultipartFile> newImages) {
-        Waypoint waypoint = waypointMapper.findById(waypointId)
+        Waypoint waypoint = waypointMapper.findByIdForUpdate(waypointId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
 
         validateOwnerAndStarted(userId, waypoint.getUserExplorationId());
