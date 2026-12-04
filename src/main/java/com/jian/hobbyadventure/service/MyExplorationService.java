@@ -19,6 +19,7 @@ import com.jian.hobbyadventure.dto.response.MyExplorationDetailResponse;
 import com.jian.hobbyadventure.dto.response.MyExplorationListItemResponse;
 import com.jian.hobbyadventure.dto.response.MyExplorationListItemResponse.LastWaypointSummary;
 import com.jian.hobbyadventure.dto.response.MyExplorationListItemResponse.RecordSummary;
+import com.jian.hobbyadventure.repository.condition.UserExplorationCondition;
 import com.jian.hobbyadventure.repository.mapper.CategoryMapper;
 import com.jian.hobbyadventure.repository.mapper.ExplorationMapper;
 import com.jian.hobbyadventure.repository.mapper.RecordImageMapper;
@@ -29,17 +30,20 @@ import com.jian.hobbyadventure.repository.mapper.WaypointMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class MyExplorationService {
+
+    private static final List<Long> NO_FILTER = null;
 
     private final UserExplorationMapper userExplorationMapper;
     private final ExplorationMapper explorationMapper;
@@ -51,109 +55,118 @@ public class MyExplorationService {
     private final ImageService imageService;
 
     public PageResponse<MyExplorationListItemResponse> getMyExplorations(Long userId, ExplorationStatus status, Long categoryId, RecordFilter recordFilter, int page, int size) {
+        List<Long> explorationIdsInCategory = resolveCategoryFilter(categoryId);
+
+        return switch (status) {
+            case STARTED -> getStartedExplorations(userId, explorationIdsInCategory, page, size);
+            case COMPLETED -> getCompletedExplorations(userId, explorationIdsInCategory, recordFilter, page, size);
+        };
+    }
+
+    public MyExplorationDetailResponse getMyExploration(Long userId, Long userExplorationId) {
+        UserExploration userExploration = findMyUserExploration(userId, userExplorationId);
+
+        Exploration exploration = explorationMapper.findById(userExploration.getExplorationId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+
+        Category category = categoryMapper.findById(exploration.getCategoryId());
+
+        Long recordId = userExploration.getStatus() == ExplorationStatus.COMPLETED
+                ? recordMapper.findByUserExplorationId(userExplorationId).map(Record::getId).orElse(null)
+                : null;
+        Boolean hasRecord = toHasRecord(userExploration.getStatus(), recordId != null);
+
+        return MyExplorationDetailResponse.from(userExploration, exploration, category.getName(), resolveThumbnailUrl(exploration, ImageSize.DETAIL), hasRecord, recordId);
+    }
+
+    public CompleteExplorationResponse completeExploration(Long userId, Long userExplorationId) {
+        findMyUserExploration(userId, userExplorationId);
+
+        if (userExplorationMapper.complete(userExplorationId) == 0) {
+            throw new BusinessException(ErrorCode.INVALID_STATE);
+        }
+
+        return new CompleteExplorationResponse(userExplorationId);
+    }
+
+    private List<Long> resolveCategoryFilter(Long categoryId) {
+        if (categoryId == null) {
+            return NO_FILTER;
+        }
+        return explorationMapper.findIdsByCategoryId(categoryId);
+    }
+
+    private PageResponse<MyExplorationListItemResponse> getStartedExplorations(Long userId, List<Long> explorationIdsInCategory, int page, int size) {
+        List<UserExploration> startedUserExplorations = userExplorationMapper.findAll(UserExplorationCondition.started(userId, explorationIdsInCategory));
+        if (startedUserExplorations.isEmpty()) {
+            return emptyPage(page, size);
+        }
+
+        Map<Long, Waypoint> lastWaypointByUserExplorationId = getLastWaypoints(startedUserExplorations.stream().map(UserExploration::getId).toList());
+
+        List<UserExploration> sortedUserExplorations = sortByRecentWaypoint(startedUserExplorations, lastWaypointByUserExplorationId);
+
         int offset = (page - 1) * size;
+        List<UserExploration> pageUserExplorations = sortedUserExplorations.stream().skip(offset).limit(size).toList();
 
-        List<Long> explorationIds = null;
-        if (categoryId != null) {
-            explorationIds = explorationMapper.findIdsByCategoryId(categoryId);
-            if (explorationIds.isEmpty()) {
-                return PageResponse.of(List.of(), PageMeta.of(page, size, 0));
-            }
-        }
-
-        List<Long> userExplorationIds = null;
-        if (status == ExplorationStatus.COMPLETED && recordFilter == RecordFilter.NO_RECORD) {
-            userExplorationIds = findCompletedIdsWithoutRecord(userId);
-            if (userExplorationIds.isEmpty()) {
-                return PageResponse.of(List.of(), PageMeta.of(page, size, 0));
-            }
-        }
-
-        long totalElements = userExplorationMapper.countByCondition(userId, status, explorationIds, userExplorationIds);
-        if (totalElements == 0) {
-            return PageResponse.of(List.of(), PageMeta.of(page, size, 0));
-        }
-
-        List<UserExploration> pageItems;
-        Map<Long, LastWaypointSummary> lastWaypointMap = Map.of();
-        Map<Long, RecordSummary> recordSummaryMap = Map.of();
-
-        if (status == ExplorationStatus.STARTED) {
-            // 마지막 여정일(없으면 시작일) 기준 정렬을 위해, 쿼리에서 waypoints를 직접 참조하는 대신
-            // 조건에 맞는 전체를 가져와서 Java에서 정렬 후 페이지만 잘라냄 (JOIN 금지 원칙과 같은 이유)
-            List<UserExploration> all = userExplorationMapper.findAllByCondition(userId, status, explorationIds, userExplorationIds, (int) totalElements, 0);
-            List<Long> allIds = all.stream().map(UserExploration::getId).toList();
-            lastWaypointMap = buildLastWaypointMap(allIds);
-
-            Map<Long, LastWaypointSummary> sortMap = lastWaypointMap;
-            pageItems = all.stream()
-                    .sorted(Comparator.comparing((UserExploration ue) -> lastActivityAt(ue, sortMap)).reversed()
-                            .thenComparing(UserExploration::getId, Comparator.reverseOrder()))
-                    .skip(offset)
-                    .limit(size)
-                    .toList();
-        } else {
-            pageItems = userExplorationMapper.findAllByCondition(userId, status, explorationIds, userExplorationIds, size, offset);
-
-            if (status == ExplorationStatus.COMPLETED) {
-                // 완료 탭은 정렬 기준에 여정일을 쓰지 않으므로, 이미 페이징된 결과의 id만으로 조회
-                List<Long> pageIds = pageItems.stream().map(UserExploration::getId).toList();
-                lastWaypointMap = buildLastWaypointMap(pageIds);
-                recordSummaryMap = buildRecordSummaryMap(pageIds);
-            }
-        }
-
-        List<Long> ids = pageItems.stream().map(UserExploration::getExplorationId).toList();
-        Map<Long, Exploration> explorationMap = ids.isEmpty() ? Map.of() :
-                explorationMapper.findByIdIn(ids).stream().collect(Collectors.toMap(Exploration::getId, e -> e));
-
-        Map<Long, String> categoryNameMap = categoryMapper.findAll().stream()
-                .collect(Collectors.toMap(Category::getCategoryId, Category::getName));
-
-        Map<Long, LastWaypointSummary> finalLastWaypointMap = lastWaypointMap;
-        Map<Long, RecordSummary> finalRecordSummaryMap = recordSummaryMap;
-        List<MyExplorationListItemResponse> data = pageItems.stream()
-                .map(ue -> {
-                    Exploration e = explorationMap.get(ue.getExplorationId());
-                    String categoryName = categoryNameMap.get(e.getCategoryId());
-                    return MyExplorationListItemResponse.from(ue, e, categoryName, resolveThumbnailUrl(e, ImageSize.LIST),
-                            finalLastWaypointMap.get(ue.getId()), finalRecordSummaryMap.get(ue.getId()));
-                })
+        List<Waypoint> pageLastWaypoints = pageUserExplorations.stream()
+                .map(ue -> lastWaypointByUserExplorationId.get(ue.getId()))
+                .filter(Objects::nonNull)
                 .toList();
+        Map<Long, LastWaypointSummary> lastWaypointSummaryByUserExplorationId = getLastWaypointSummaries(pageLastWaypoints);
 
-        return PageResponse.of(data, PageMeta.of(page, size, totalElements));
+        Map<Long, RecordSummary> noRecords = Map.of();
+        return PageResponse.of(getListItems(pageUserExplorations, lastWaypointSummaryByUserExplorationId, noRecords), PageMeta.of(page, size, startedUserExplorations.size()));
     }
 
-    // 진행중 카드 정렬 기준: 마지막 여정을 남긴 적 있으면 그 날짜, 없으면 시작일
-    private LocalDateTime lastActivityAt(UserExploration ue, Map<Long, LastWaypointSummary> lastWaypointMap) {
-        LastWaypointSummary summary = lastWaypointMap.get(ue.getId());
-        return summary != null ? summary.checkedAt() : ue.getCreatedAt();
+    private List<UserExploration> sortByRecentWaypoint(List<UserExploration> userExplorations,
+                                                       Map<Long, Waypoint> lastWaypointByUserExplorationId) {
+        Comparator<UserExploration> rule = Comparator
+                .comparing((UserExploration ue) -> {
+                    Waypoint last = lastWaypointByUserExplorationId.get(ue.getId());
+                    return last != null ? last.getCheckedAt() : ue.getCreatedAt();
+                }, Comparator.reverseOrder())
+                .thenComparing(UserExploration::getId, Comparator.reverseOrder());
+
+        return userExplorations.stream().sorted(rule).toList();
     }
 
-    // userExplorationId별 마지막 여정(대표 사진 1장 + 메모 + 날짜) 조회 — WaypointService.getWaypoints()와 동일한 방식으로 대표 사진 조립
-    private Map<Long, LastWaypointSummary> buildLastWaypointMap(List<Long> userExplorationIds) {
-        if (userExplorationIds.isEmpty()) {
-            return Map.of();
+    private PageResponse<MyExplorationListItemResponse> getCompletedExplorations(Long userId, List<Long> explorationIdsInCategory, RecordFilter recordFilter, int page, int size) {
+        List<Long> userExplorationIdsWithoutRecord = resolveRecordFilter(userId, recordFilter);
+
+        UserExplorationCondition condition = UserExplorationCondition.completed(userId, explorationIdsInCategory, userExplorationIdsWithoutRecord);
+
+        long totalElements = userExplorationMapper.count(condition);
+        if (totalElements == 0) {
+            return emptyPage(page, size);
         }
 
-        List<Waypoint> latestWaypoints = waypointMapper.findLatestByUserExplorationIdIn(userExplorationIds);
-        if (latestWaypoints.isEmpty()) {
-            return Map.of();
-        }
+        int offset = (page - 1) * size;
+        List<UserExploration> pageUserExplorations = userExplorationMapper.findPage(condition, size, offset);
+        List<Long> pageUserExplorationIds = pageUserExplorations.stream().map(UserExploration::getId).toList();
+        Map<Long, LastWaypointSummary> lastWaypointSummaryByUserExplorationId = getLastWaypointSummaries(getLastWaypoints(pageUserExplorationIds).values());
+        Map<Long, RecordSummary> recordSummaryByUserExplorationId = getRecordSummaries(pageUserExplorationIds);
 
-        List<Long> waypointIds = latestWaypoints.stream().map(Waypoint::getId).toList();
-        Map<Long, List<WaypointImage>> imagesByWaypointId = waypointImageMapper.findAllByWaypointIds(waypointIds).stream()
-                .collect(Collectors.groupingBy(WaypointImage::getWaypointId));
-
-        return latestWaypoints.stream()
-                .collect(Collectors.toMap(Waypoint::getUserExplorationId, w -> {
-                    List<WaypointImage> images = imagesByWaypointId.getOrDefault(w.getId(), List.of());
-                    String thumbnailUrl = images.isEmpty() ? null : imageService.generateSignedCloudFrontUrl(images.get(0).getImageUrl(), ImageSize.LIST);
-                    return new LastWaypointSummary(w.getCheckedAt(), w.getMemo(), thumbnailUrl);
-                }));
+        return PageResponse.of(getListItems(pageUserExplorations, lastWaypointSummaryByUserExplorationId, recordSummaryByUserExplorationId), PageMeta.of(page, size, totalElements));
     }
 
-    private Map<Long, RecordSummary> buildRecordSummaryMap(List<Long> userExplorationIds) {
+    private List<Long> resolveRecordFilter(Long userId, RecordFilter recordFilter) {
+        return switch (recordFilter) {
+            case ALL -> NO_FILTER;
+            case NO_RECORD -> getUserExplorationIdsWithoutRecord(userId);
+        };
+    }
+
+    private List<Long> getUserExplorationIdsWithoutRecord(Long userId) {
+        List<Long> completedUserExplorationIds = userExplorationMapper.findIds(userId, ExplorationStatus.COMPLETED);
+        if (completedUserExplorationIds.isEmpty()) {
+            return List.of();
+        }
+        Set<Long> userExplorationIdsWithRecord = new HashSet<>(recordMapper.findUserExplorationIdsWithRecord(completedUserExplorationIds));
+        return completedUserExplorationIds.stream().filter(id -> !userExplorationIdsWithRecord.contains(id)).toList();
+    }
+
+    private Map<Long, RecordSummary> getRecordSummaries(List<Long> userExplorationIds) {
         if (userExplorationIds.isEmpty()) {
             return Map.of();
         }
@@ -164,45 +177,74 @@ public class MyExplorationService {
         }
 
         List<Long> recordIds = records.stream().map(Record::getId).toList();
-        Map<Long, String> firstImageUrlByRecordId = recordImageMapper.findFirstPerRecord(recordIds).stream()
-                .collect(Collectors.toMap(RecordImage::getRecordId, RecordImage::getImageUrl, (first, second) -> first));
+        Map<Long, String> thumbnailUrlByRecordId = recordImageMapper.findFirstPerRecord(recordIds).stream()
+                .collect(Collectors.toMap(
+                        RecordImage::getRecordId,
+                        image -> imageService.generateSignedCloudFrontUrl(image.getImageUrl(), ImageSize.LIST),
+                        (first, second) -> first));
 
         return records.stream()
-                .collect(Collectors.toMap(Record::getUserExplorationId, r -> {
-                    String imageUrl = firstImageUrlByRecordId.get(r.getId());
-                    String thumbnailUrl = imageUrl == null ? null : imageService.generateSignedCloudFrontUrl(imageUrl, ImageSize.LIST);
-                    return new RecordSummary(r.getId(), r.getTitle(), thumbnailUrl);
-                }));
+                .collect(Collectors.toMap(Record::getUserExplorationId,
+                        r -> new RecordSummary(r.getId(), r.getTitle(), thumbnailUrlByRecordId.get(r.getId()))));
     }
 
-    // JOIN 없이: 완료한 전체 id를 먼저 뽑고, 그중 기록 있는 id를 recordMapper로 따로 조회해서 Java에서 차집합
-    private List<Long> findCompletedIdsWithoutRecord(Long userId) {
-        List<Long> completedIds = userExplorationMapper.findIdsByUserIdAndStatus(userId, ExplorationStatus.COMPLETED);
-        if (completedIds.isEmpty()) {
-            return List.of();
+    private PageResponse<MyExplorationListItemResponse> emptyPage(int page, int size) {
+        return PageResponse.of(List.of(), PageMeta.of(page, size, 0));
+    }
+
+    private Map<Long, Waypoint> getLastWaypoints(List<Long> userExplorationIds) {
+        if (userExplorationIds.isEmpty()) {
+            return Map.of();
         }
-        Set<Long> recordedIds = new HashSet<>(recordMapper.findUserExplorationIdsByUserExplorationIdIn(completedIds));
-        return completedIds.stream().filter(id -> !recordedIds.contains(id)).toList();
+
+        return waypointMapper.findLastPerUserExploration(userExplorationIds).stream()
+                .collect(Collectors.toMap(Waypoint::getUserExplorationId, w -> w));
     }
 
-    public MyExplorationDetailResponse getMyExploration(Long userId, Long userExplorationId) {
+    private Map<Long, LastWaypointSummary> getLastWaypointSummaries(Collection<Waypoint> lastWaypoints) {
+        if (lastWaypoints.isEmpty()) {
+            return Map.of();
+        }
+
+        List<Long> waypointIds = lastWaypoints.stream().map(Waypoint::getId).toList();
+        Map<Long, String> thumbnailUrlByWaypointId = waypointImageMapper.findFirstPerWaypoint(waypointIds).stream()
+                .collect(Collectors.toMap(
+                        WaypointImage::getWaypointId,
+                        image -> imageService.generateSignedCloudFrontUrl(image.getImageUrl(), ImageSize.LIST),
+                        (first, second) -> first));
+
+        return lastWaypoints.stream()
+                .collect(Collectors.toMap(Waypoint::getUserExplorationId,
+                        w -> new LastWaypointSummary(w.getCheckedAt(), w.getMemo(), thumbnailUrlByWaypointId.get(w.getId()))));
+    }
+
+    private List<MyExplorationListItemResponse> getListItems(List<UserExploration> pageUserExplorations,
+                                                             Map<Long, LastWaypointSummary> lastWaypointSummaryByUserExplorationId,
+                                                             Map<Long, RecordSummary> recordSummaryByUserExplorationId) {
+        List<Long> explorationIds = pageUserExplorations.stream().map(UserExploration::getExplorationId).toList();
+        Map<Long, Exploration> explorationById = explorationIds.isEmpty() ? Map.of() :
+                explorationMapper.findByIdIn(explorationIds).stream().collect(Collectors.toMap(Exploration::getId, e -> e));
+
+        Map<Long, String> categoryNameById = categoryMapper.findAll().stream()
+                .collect(Collectors.toMap(Category::getCategoryId, Category::getName));
+
+        return pageUserExplorations.stream()
+                .map(ue -> {
+                    Exploration e = explorationById.get(ue.getExplorationId());
+                    String categoryName = categoryNameById.get(e.getCategoryId());
+                    return MyExplorationListItemResponse.from(ue, e, categoryName, resolveThumbnailUrl(e, ImageSize.LIST),
+                            lastWaypointSummaryByUserExplorationId.get(ue.getId()), recordSummaryByUserExplorationId.get(ue.getId()));
+                })
+                .toList();
+    }
+
+    private UserExploration findMyUserExploration(Long userId, Long userExplorationId) {
         UserExploration userExploration = userExplorationMapper.findById(userExplorationId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
-
         if (!userExploration.getUserId().equals(userId)) {
             throw new BusinessException(ErrorCode.FORBIDDEN);
         }
-
-        Exploration exploration = explorationMapper.findById(userExploration.getExplorationId())
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
-
-        Category category = categoryMapper.findById(exploration.getCategoryId());
-
-        Record record = recordMapper.findByUserExplorationId(userExplorationId).orElse(null);
-        Boolean hasRecord = toHasRecord(userExploration.getStatus(), record != null);
-        Long recordId = record != null ? record.getId() : null;
-
-        return MyExplorationDetailResponse.from(userExploration, exploration, category.getName(), resolveThumbnailUrl(exploration, ImageSize.DETAIL), hasRecord, recordId);
+        return userExploration;
     }
 
     private Boolean toHasRecord(ExplorationStatus status, boolean recordExists) {
@@ -213,20 +255,5 @@ public class MyExplorationService {
         return exploration.getThumbnailUrl() != null
                 ? imageService.generatePublicCloudFrontUrl(exploration.getThumbnailUrl(), size)
                 : null;
-    }
-
-    public CompleteExplorationResponse completeExploration(Long userId, Long userExplorationId) {
-        UserExploration userExploration = userExplorationMapper.findById(userExplorationId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
-
-        if (!userExploration.getUserId().equals(userId)) {
-            throw new BusinessException(ErrorCode.FORBIDDEN);
-        }
-
-        if (userExplorationMapper.complete(userExplorationId) == 0) {
-            throw new BusinessException(ErrorCode.INVALID_STATE);
-        }
-
-        return new CompleteExplorationResponse(userExplorationId);
     }
 }

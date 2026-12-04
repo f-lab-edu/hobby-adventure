@@ -2,6 +2,7 @@ package com.jian.hobbyadventure.repository.mapper;
 
 import com.jian.hobbyadventure.domain.ExplorationStatus;
 import com.jian.hobbyadventure.domain.UserExploration;
+import com.jian.hobbyadventure.repository.condition.UserExplorationCondition;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Options;
@@ -19,24 +20,14 @@ public interface UserExplorationMapper {
     @Options(useGeneratedKeys = true, keyProperty = "id")
     void insert(UserExploration userExploration);
 
-    List<UserExploration> findAllByCondition(
-            @Param("userId") Long userId,
-            @Param("status") ExplorationStatus status,
-            @Param("explorationIds") List<Long> explorationIds,
-            @Param("userExplorationIds") List<Long> userExplorationIds,
-            @Param("size") int size,
-            @Param("offset") int offset
-    );
+    List<UserExploration> findPage(@Param("condition") UserExplorationCondition condition,
+                                   @Param("size") int size, @Param("offset") int offset);
 
-    long countByCondition(
-            @Param("userId") Long userId,
-            @Param("status") ExplorationStatus status,
-            @Param("explorationIds") List<Long> explorationIds,
-            @Param("userExplorationIds") List<Long> userExplorationIds
-    );
+    List<UserExploration> findAll(@Param("condition") UserExplorationCondition condition);
 
-    List<Long> findIdsByUserIdAndStatus(@Param("userId") Long userId, @Param("status") ExplorationStatus status);
+    long count(@Param("condition") UserExplorationCondition condition);
 
+    List<Long> findIds(@Param("userId") Long userId, @Param("status") ExplorationStatus status);
 
     @Select("SELECT * FROM user_explorations WHERE id = #{id}")
     Optional<UserExploration> findById(Long id);

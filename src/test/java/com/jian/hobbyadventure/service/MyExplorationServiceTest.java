@@ -15,6 +15,7 @@ import com.jian.hobbyadventure.dto.request.RecordFilter;
 import com.jian.hobbyadventure.dto.response.CompleteExplorationResponse;
 import com.jian.hobbyadventure.dto.response.MyExplorationDetailResponse;
 import com.jian.hobbyadventure.dto.response.MyExplorationListItemResponse;
+import com.jian.hobbyadventure.repository.condition.UserExplorationCondition;
 import com.jian.hobbyadventure.repository.mapper.CategoryMapper;
 import com.jian.hobbyadventure.repository.mapper.ExplorationMapper;
 import com.jian.hobbyadventure.repository.mapper.RecordImageMapper;
@@ -24,6 +25,7 @@ import com.jian.hobbyadventure.repository.mapper.WaypointImageMapper;
 import com.jian.hobbyadventure.repository.mapper.WaypointMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -36,7 +38,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -98,8 +100,7 @@ class MyExplorationServiceTest {
     void getMyExplorations_categoryId가_null이면_전체_목록을_반환한다() {
         UserExploration ue = createUserExploration(1L, 1L, 10L, ExplorationStatus.STARTED);
         Exploration e = createExploration(10L, 1L);
-        when(userExplorationMapper.findAllByCondition(anyLong(), any(), any(), any(), anyInt(), anyInt())).thenReturn(List.of(ue));
-        when(userExplorationMapper.countByCondition(anyLong(), any(), any(), any())).thenReturn(1L);
+        when(userExplorationMapper.findAll(any())).thenReturn(List.of(ue));
         when(explorationMapper.findByIdIn(any())).thenReturn(List.of(e));
         when(categoryMapper.findAll()).thenReturn(List.of(createCategory(1L, "운동")));
 
@@ -107,6 +108,8 @@ class MyExplorationServiceTest {
 
         assertThat(result.getData()).hasSize(1);
         assertThat(result.getData().get(0).getCategoryName()).isEqualTo("운동");
+        assertThat(result.getMeta().getTotalElements()).isEqualTo(1);
+        verify(userExplorationMapper, never()).count(any());
     }
 
     @Test
@@ -114,55 +117,88 @@ class MyExplorationServiceTest {
         UserExploration ue = createUserExploration(1L, 1L, 10L, ExplorationStatus.STARTED);
         Exploration e = createExploration(10L, 1L);
         when(explorationMapper.findIdsByCategoryId(1L)).thenReturn(List.of(10L));
-        when(userExplorationMapper.findAllByCondition(anyLong(), any(), any(), any(), anyInt(), anyInt())).thenReturn(List.of(ue));
-        when(userExplorationMapper.countByCondition(anyLong(), any(), any(), any())).thenReturn(1L);
+        when(userExplorationMapper.findAll(any())).thenReturn(List.of(ue));
         when(explorationMapper.findByIdIn(any())).thenReturn(List.of(e));
         when(categoryMapper.findAll()).thenReturn(List.of(createCategory(1L, "운동")));
 
         PageResponse<MyExplorationListItemResponse> result = myExplorationService.getMyExplorations(1L, ExplorationStatus.STARTED, 1L, RecordFilter.ALL, 1, 10);
 
         assertThat(result.getData()).hasSize(1);
+        verify(recordMapper, never()).findPerUserExploration(any());
     }
 
     @Test
-    void getMyExplorations_탐험이_없는_카테고리면_조회하지_않고_빈목록을_반환한다() {
-        when(explorationMapper.findIdsByCategoryId(3L)).thenReturn(List.of());
+    void getMyExplorations_진행중은_잘린_카드의_사진은_조회하지_않는다() {
+        UserExploration recent = createUserExploration(1L, 1L, 10L, ExplorationStatus.STARTED);
+        UserExploration old = createUserExploration(2L, 1L, 10L, ExplorationStatus.STARTED);
+        Waypoint recentWaypoint = Waypoint.create(1L, "최근", "한강", LocalDateTime.now());
+        recentWaypoint.setId(11L);
+        Waypoint oldWaypoint = Waypoint.create(2L, "예전", "한강", LocalDateTime.now().minusDays(3));
+        oldWaypoint.setId(22L);
+        when(userExplorationMapper.findAll(any())).thenReturn(List.of(old, recent));
+        when(waypointMapper.findLastPerUserExploration(any())).thenReturn(List.of(recentWaypoint, oldWaypoint));
+        when(waypointImageMapper.findFirstPerWaypoint(List.of(11L))).thenReturn(List.of());
+        when(explorationMapper.findByIdIn(any())).thenReturn(List.of(createExploration(10L, 1L)));
+        when(categoryMapper.findAll()).thenReturn(List.of(createCategory(1L, "운동")));
 
-        PageResponse<MyExplorationListItemResponse> result = myExplorationService.getMyExplorations(1L, ExplorationStatus.COMPLETED, 3L, RecordFilter.ALL, 1, 10);
+        PageResponse<MyExplorationListItemResponse> result = myExplorationService.getMyExplorations(1L, ExplorationStatus.STARTED, null, RecordFilter.ALL, 1, 1);
+
+        assertThat(result.getData()).hasSize(1);
+        assertThat(result.getData().get(0).getLastWaypoint().memo()).isEqualTo("최근");
+        assertThat(result.getMeta().getTotalElements()).isEqualTo(2);
+        verify(waypointImageMapper).findFirstPerWaypoint(List.of(11L));
+    }
+
+    @Test
+    void getMyExplorations_탐험이_없는_카테고리를_고르면_빈목록을_반환한다() {
+        when(explorationMapper.findIdsByCategoryId(5L)).thenReturn(List.of());
+
+        PageResponse<MyExplorationListItemResponse> result = myExplorationService.getMyExplorations(1L, ExplorationStatus.STARTED, 5L, RecordFilter.ALL, 1, 10);
 
         assertThat(result.getData()).isEmpty();
-        verify(userExplorationMapper, never()).countByCondition(anyLong(), any(), any(), any());
+        ArgumentCaptor<UserExplorationCondition> captor = ArgumentCaptor.forClass(UserExplorationCondition.class);
+        verify(userExplorationMapper).findAll(captor.capture());
+        UserExplorationCondition condition = captor.getValue();
+        assertThat(condition.getStatus()).isEqualTo(ExplorationStatus.STARTED);
+        assertThat(condition.getExplorationIds()).isEmpty();
+        assertThat(condition.getUserExplorationIds()).isNull();
     }
 
     @Test
     void getMyExplorations_NO_RECORD면_기록없는_completed만_반환한다() {
         UserExploration ue = createUserExploration(2L, 1L, 10L, ExplorationStatus.COMPLETED);
         Exploration e = createExploration(10L, 1L);
-        when(userExplorationMapper.findIdsByUserIdAndStatus(1L, ExplorationStatus.COMPLETED)).thenReturn(List.of(1L, 2L));
-        when(recordMapper.findUserExplorationIdsByUserExplorationIdIn(List.of(1L, 2L))).thenReturn(List.of(1L));
-        when(userExplorationMapper.findAllByCondition(anyLong(), any(), any(), any(), anyInt(), anyInt())).thenReturn(List.of(ue));
-        when(userExplorationMapper.countByCondition(anyLong(), any(), any(), any())).thenReturn(1L);
+        when(userExplorationMapper.findIds(1L, ExplorationStatus.COMPLETED)).thenReturn(List.of(1L, 2L));
+        when(recordMapper.findUserExplorationIdsWithRecord(List.of(1L, 2L))).thenReturn(List.of(1L));
+        when(userExplorationMapper.findPage(any(), anyInt(), anyInt())).thenReturn(List.of(ue));
+        when(userExplorationMapper.count(any())).thenReturn(1L);
         when(explorationMapper.findByIdIn(any())).thenReturn(List.of(e));
         when(categoryMapper.findAll()).thenReturn(List.of(createCategory(1L, "운동")));
+        when(recordMapper.findPerUserExploration(List.of(2L))).thenReturn(List.of());
 
         PageResponse<MyExplorationListItemResponse> result =
                 myExplorationService.getMyExplorations(1L, ExplorationStatus.COMPLETED, null, RecordFilter.NO_RECORD, 1, 10);
 
         assertThat(result.getData()).hasSize(1);
-        verify(userExplorationMapper).findAllByCondition(1L, ExplorationStatus.COMPLETED, null, List.of(2L), 10, 0);
+        ArgumentCaptor<UserExplorationCondition> captor = ArgumentCaptor.forClass(UserExplorationCondition.class);
+        verify(userExplorationMapper).findPage(captor.capture(), eq(10), eq(0));
+        UserExplorationCondition condition = captor.getValue();
+        assertThat(condition.getStatus()).isEqualTo(ExplorationStatus.COMPLETED);
+        assertThat(condition.getExplorationIds()).isNull();
+        assertThat(condition.getUserExplorationIds()).containsExactly(2L);
     }
 
     @Test
-    void getMyExplorations_NO_RECORD인데_전부_기록있으면_DB조회없이_빈목록을_반환한다() {
-        when(userExplorationMapper.findIdsByUserIdAndStatus(1L, ExplorationStatus.COMPLETED)).thenReturn(List.of(1L));
-        when(recordMapper.findUserExplorationIdsByUserExplorationIdIn(List.of(1L))).thenReturn(List.of(1L));
+    void getMyExplorations_NO_RECORD인데_전부_기록있으면_빈목록을_반환한다() {
+        when(userExplorationMapper.findIds(1L, ExplorationStatus.COMPLETED)).thenReturn(List.of(1L));
+        when(recordMapper.findUserExplorationIdsWithRecord(List.of(1L))).thenReturn(List.of(1L));
 
         PageResponse<MyExplorationListItemResponse> result =
                 myExplorationService.getMyExplorations(1L, ExplorationStatus.COMPLETED, null, RecordFilter.NO_RECORD, 1, 10);
 
         assertThat(result.getData()).isEmpty();
         assertThat(result.getMeta().getTotalElements()).isZero();
-        verify(userExplorationMapper, org.mockito.Mockito.never()).findAllByCondition(any(), any(), any(), any(), anyInt(), anyInt());
+        verify(userExplorationMapper, never()).findPage(any(), anyInt(), anyInt());
     }
 
     @Test
@@ -170,12 +206,13 @@ class MyExplorationServiceTest {
         UserExploration ue = createUserExploration(2L, 1L, 10L, ExplorationStatus.COMPLETED);
         Exploration e = createExploration(10L, 1L);
         Waypoint waypoint = Waypoint.create(2L, "완주함, 뿌듯했다", "한강공원", LocalDateTime.now());
-        when(userExplorationMapper.findAllByCondition(anyLong(), any(), any(), any(), anyInt(), anyInt())).thenReturn(List.of(ue));
-        when(userExplorationMapper.countByCondition(anyLong(), any(), any(), any())).thenReturn(1L);
+        when(userExplorationMapper.findPage(any(), anyInt(), anyInt())).thenReturn(List.of(ue));
+        when(userExplorationMapper.count(any())).thenReturn(1L);
         when(explorationMapper.findByIdIn(any())).thenReturn(List.of(e));
         when(categoryMapper.findAll()).thenReturn(List.of(createCategory(1L, "운동")));
-        when(waypointMapper.findLatestByUserExplorationIdIn(List.of(2L))).thenReturn(List.of(waypoint));
-        when(waypointImageMapper.findAllByWaypointIds(any())).thenReturn(List.of());
+        when(waypointMapper.findLastPerUserExploration(List.of(2L))).thenReturn(List.of(waypoint));
+        when(recordMapper.findPerUserExploration(List.of(2L))).thenReturn(List.of());
+        when(waypointImageMapper.findFirstPerWaypoint(any())).thenReturn(List.of());
 
         PageResponse<MyExplorationListItemResponse> result =
                 myExplorationService.getMyExplorations(1L, ExplorationStatus.COMPLETED, null, RecordFilter.ALL, 1, 10);
@@ -196,8 +233,8 @@ class MyExplorationServiceTest {
         RecordImage firstImage = new RecordImage();
         firstImage.setRecordId(7L);
         firstImage.setImageUrl("records/7/a.jpg");
-        when(userExplorationMapper.findAllByCondition(anyLong(), any(), any(), any(), anyInt(), anyInt())).thenReturn(List.of(ue));
-        when(userExplorationMapper.countByCondition(anyLong(), any(), any(), any())).thenReturn(1L);
+        when(userExplorationMapper.findPage(any(), anyInt(), anyInt())).thenReturn(List.of(ue));
+        when(userExplorationMapper.count(any())).thenReturn(1L);
         when(explorationMapper.findByIdIn(any())).thenReturn(List.of(e));
         when(categoryMapper.findAll()).thenReturn(List.of(createCategory(1L, "운동")));
         when(recordMapper.findPerUserExploration(List.of(2L))).thenReturn(List.of(record));
@@ -221,7 +258,6 @@ class MyExplorationServiceTest {
         when(userExplorationMapper.findById(1L)).thenReturn(Optional.of(ue));
         when(explorationMapper.findById(10L)).thenReturn(Optional.of(e));
         when(categoryMapper.findById(1L)).thenReturn(c);
-        when(recordMapper.findByUserExplorationId(1L)).thenReturn(Optional.empty());
 
         MyExplorationDetailResponse result = myExplorationService.getMyExploration(1L, 1L);
 
