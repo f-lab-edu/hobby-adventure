@@ -1,6 +1,5 @@
 package com.jian.hobbyadventure.repository.mapper;
 
-import com.jian.hobbyadventure.repository.UserExplorationCountRow;
 import com.jian.hobbyadventure.domain.ExplorationStatus;
 import com.jian.hobbyadventure.domain.UserExploration;
 import org.apache.ibatis.annotations.Insert;
@@ -38,7 +37,6 @@ public interface UserExplorationMapper {
 
     List<Long> findIdsByUserIdAndStatus(@Param("userId") Long userId, @Param("status") ExplorationStatus status);
 
-    List<UserExplorationCountRow> countGroupByExplorationId(@Param("userId") Long userId, @Param("status") ExplorationStatus status);
 
     @Select("SELECT * FROM user_explorations WHERE id = #{id}")
     Optional<UserExploration> findById(Long id);
