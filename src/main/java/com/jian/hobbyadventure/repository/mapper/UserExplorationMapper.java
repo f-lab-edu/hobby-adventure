@@ -43,8 +43,8 @@ public interface UserExplorationMapper {
     @Select("SELECT * FROM user_explorations WHERE id = #{id}")
     Optional<UserExploration> findById(Long id);
 
-    @Update("UPDATE user_explorations SET status = 'COMPLETED', completed_at = NOW() WHERE id = #{id}")
-    void complete(Long id);
+    @Update("UPDATE user_explorations SET status = 'COMPLETED', completed_at = NOW() WHERE id = #{id} AND status = 'STARTED'")
+    int complete(Long id);
 
     @Select("SELECT id FROM user_explorations WHERE user_id = #{userId}")
     List<Long> findIdsByUserId(Long userId);

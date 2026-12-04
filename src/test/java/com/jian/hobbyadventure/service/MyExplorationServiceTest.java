@@ -256,6 +256,7 @@ class MyExplorationServiceTest {
     void completeExploration_성공_시_complete가_호출된다() {
         UserExploration ue = createUserExploration(1L, 1L, 10L, ExplorationStatus.STARTED);
         when(userExplorationMapper.findById(1L)).thenReturn(Optional.of(ue));
+        when(userExplorationMapper.complete(1L)).thenReturn(1);
 
         CompleteExplorationResponse result = myExplorationService.completeExploration(1L, 1L);
 
@@ -288,6 +289,7 @@ class MyExplorationServiceTest {
     void completeExploration_이미_완료된_탐험_시_INVALID_STATE를_던진다() {
         UserExploration ue = createUserExploration(1L, 1L, 10L, ExplorationStatus.COMPLETED);
         when(userExplorationMapper.findById(1L)).thenReturn(Optional.of(ue));
+        when(userExplorationMapper.complete(1L)).thenReturn(0);
 
         assertThatThrownBy(() -> myExplorationService.completeExploration(1L, 1L))
                 .isInstanceOf(BusinessException.class)
