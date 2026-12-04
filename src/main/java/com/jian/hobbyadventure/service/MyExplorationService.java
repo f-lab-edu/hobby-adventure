@@ -13,14 +13,12 @@ import com.jian.hobbyadventure.domain.WaypointImage;
 import com.jian.hobbyadventure.common.exception.BusinessException;
 import com.jian.hobbyadventure.common.exception.ErrorCode;
 import com.jian.hobbyadventure.dto.response.CompleteExplorationResponse;
-import com.jian.hobbyadventure.dto.response.ExplorationCountResponse;
 import com.jian.hobbyadventure.dto.response.MyExplorationDetailResponse;
 import com.jian.hobbyadventure.dto.response.MyExplorationListItemResponse;
 import com.jian.hobbyadventure.dto.response.MyExplorationListItemResponse.LastWaypointSummary;
 import com.jian.hobbyadventure.repository.mapper.CategoryMapper;
 import com.jian.hobbyadventure.repository.mapper.ExplorationMapper;
 import com.jian.hobbyadventure.repository.mapper.RecordMapper;
-import com.jian.hobbyadventure.repository.UserExplorationCountRow;
 import com.jian.hobbyadventure.repository.mapper.UserExplorationMapper;
 import com.jian.hobbyadventure.repository.mapper.WaypointImageMapper;
 import com.jian.hobbyadventure.repository.mapper.WaypointMapper;
@@ -48,15 +46,15 @@ public class MyExplorationService {
     private final WaypointImageMapper waypointImageMapper;
     private final ImageService imageService;
 
-    public PageResponse<MyExplorationListItemResponse> getMyExplorations(Long userId, ExplorationStatus status, Long categoryId, Long explorationId, Boolean hasRecord, int page, int size) {
+    public PageResponse<MyExplorationListItemResponse> getMyExplorations(Long userId, ExplorationStatus status, Long categoryId, Boolean hasRecord, int page, int size) {
         int offset = (page - 1) * size;
 
         List<Long> explorationIds = null;
-        if (explorationId != null) {
-            // 특정 탐험 하나만 지정된 경우 — 카테고리보다 더 좁은 조건이라 그대로 우선
-            explorationIds = List.of(explorationId);
-        } else if (categoryId != null) {
+        if (categoryId != null) {
             explorationIds = explorationMapper.findIdsByCategoryId(categoryId);
+            if (explorationIds.isEmpty()) {
+                return PageResponse.of(List.of(), PageMeta.of(page, size, 0));
+            }
         }
 
         // hasRecord는 COMPLETED에만 의미가 있음 — 기록 유무로 먼저 userExploration id를 걸러서 그 안에서만 조회
@@ -164,22 +162,6 @@ public class MyExplorationService {
             return new ArrayList<>(recordedIds);
         }
         return completedIds.stream().filter(id -> !recordedIds.contains(id)).toList();
-    }
-
-    // 완료 탐험을 탐험(explorationId) 단위로 묶어서 개수만 반환 — "탐험별 필터" 드롭다운용, user_explorations 한 테이블만 GROUP BY(JOIN 없음)
-    public List<ExplorationCountResponse> getCompletedExplorationCounts(Long userId) {
-        List<UserExplorationCountRow> rows = userExplorationMapper.countGroupByExplorationId(userId, ExplorationStatus.COMPLETED);
-        if (rows.isEmpty()) {
-            return List.of();
-        }
-
-        List<Long> explorationIds = rows.stream().map(UserExplorationCountRow::getExplorationId).toList();
-        Map<Long, String> titleMap = explorationMapper.findByIdIn(explorationIds).stream()
-                .collect(Collectors.toMap(Exploration::getId, Exploration::getTitle));
-
-        return rows.stream()
-                .map(row -> ExplorationCountResponse.from(row.getExplorationId(), titleMap.get(row.getExplorationId()), row.getCount()))
-                .toList();
     }
 
     public MyExplorationDetailResponse getMyExploration(Long userId, Long userExplorationId) {
