@@ -13,6 +13,7 @@ import com.jian.hobbyadventure.domain.Waypoint;
 import com.jian.hobbyadventure.domain.WaypointImage;
 import com.jian.hobbyadventure.common.exception.BusinessException;
 import com.jian.hobbyadventure.common.exception.ErrorCode;
+import com.jian.hobbyadventure.dto.request.RecordFilter;
 import com.jian.hobbyadventure.dto.response.CompleteExplorationResponse;
 import com.jian.hobbyadventure.dto.response.MyExplorationDetailResponse;
 import com.jian.hobbyadventure.dto.response.MyExplorationListItemResponse;
@@ -29,7 +30,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -50,7 +50,7 @@ public class MyExplorationService {
     private final WaypointImageMapper waypointImageMapper;
     private final ImageService imageService;
 
-    public PageResponse<MyExplorationListItemResponse> getMyExplorations(Long userId, ExplorationStatus status, Long categoryId, Boolean hasRecord, int page, int size) {
+    public PageResponse<MyExplorationListItemResponse> getMyExplorations(Long userId, ExplorationStatus status, Long categoryId, RecordFilter recordFilter, int page, int size) {
         int offset = (page - 1) * size;
 
         List<Long> explorationIds = null;
@@ -61,10 +61,9 @@ public class MyExplorationService {
             }
         }
 
-        // hasRecord는 COMPLETED에만 의미가 있음 — 기록 유무로 먼저 userExploration id를 걸러서 그 안에서만 조회
         List<Long> userExplorationIds = null;
-        if (status == ExplorationStatus.COMPLETED && hasRecord != null) {
-            userExplorationIds = filterIdsByHasRecord(userId, hasRecord);
+        if (status == ExplorationStatus.COMPLETED && recordFilter == RecordFilter.NO_RECORD) {
+            userExplorationIds = findCompletedIdsWithoutRecord(userId);
             if (userExplorationIds.isEmpty()) {
                 return PageResponse.of(List.of(), PageMeta.of(page, size, 0));
             }
@@ -111,18 +110,13 @@ public class MyExplorationService {
         Map<Long, String> categoryNameMap = categoryMapper.findAll().stream()
                 .collect(Collectors.toMap(Category::getCategoryId, Category::getName));
 
-        List<Long> ueIds = pageItems.stream().map(UserExploration::getId).toList();
-        Set<Long> hasRecordSet = ueIds.isEmpty() ? Set.of() :
-                new HashSet<>(recordMapper.findUserExplorationIdsByUserExplorationIdIn(ueIds));
-
         Map<Long, LastWaypointSummary> finalLastWaypointMap = lastWaypointMap;
         Map<Long, RecordSummary> finalRecordSummaryMap = recordSummaryMap;
         List<MyExplorationListItemResponse> data = pageItems.stream()
                 .map(ue -> {
                     Exploration e = explorationMap.get(ue.getExplorationId());
                     String categoryName = categoryNameMap.get(e.getCategoryId());
-                    Boolean rowHasRecord = toHasRecord(ue.getStatus(), hasRecordSet.contains(ue.getId()));
-                    return MyExplorationListItemResponse.from(ue, e, categoryName, resolveThumbnailUrl(e, ImageSize.LIST), rowHasRecord,
+                    return MyExplorationListItemResponse.from(ue, e, categoryName, resolveThumbnailUrl(e, ImageSize.LIST),
                             finalLastWaypointMap.get(ue.getId()), finalRecordSummaryMap.get(ue.getId()));
                 })
                 .toList();
@@ -182,15 +176,12 @@ public class MyExplorationService {
     }
 
     // JOIN 없이: 완료한 전체 id를 먼저 뽑고, 그중 기록 있는 id를 recordMapper로 따로 조회해서 Java에서 차집합
-    private List<Long> filterIdsByHasRecord(Long userId, boolean hasRecord) {
+    private List<Long> findCompletedIdsWithoutRecord(Long userId) {
         List<Long> completedIds = userExplorationMapper.findIdsByUserIdAndStatus(userId, ExplorationStatus.COMPLETED);
         if (completedIds.isEmpty()) {
             return List.of();
         }
         Set<Long> recordedIds = new HashSet<>(recordMapper.findUserExplorationIdsByUserExplorationIdIn(completedIds));
-        if (hasRecord) {
-            return new ArrayList<>(recordedIds);
-        }
         return completedIds.stream().filter(id -> !recordedIds.contains(id)).toList();
     }
 
