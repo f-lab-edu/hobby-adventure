@@ -1,4 +1,4 @@
-package com.jian.hobbyadventure.repository;
+package com.jian.hobbyadventure.repository.mapper;
 
 import com.jian.hobbyadventure.domain.Waypoint;
 import org.apache.ibatis.annotations.Delete;

@@ -2,7 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 
-<mapper namespace="com.jian.hobbyadventure.repository.WaypointMapper">
+<mapper namespace="com.jian.hobbyadventure.repository.mapper.WaypointMapper">
 
     <!-- userExplorationId별 가장 최근 여정 1건씩만: waypoints 하나의 테이블에서
          윈도우 함수로 그룹(user_exploration_id)당 최신 행만 골라냄 (JOIN 아님) -->

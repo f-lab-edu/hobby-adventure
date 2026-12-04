@@ -1,5 +1,6 @@
-package com.jian.hobbyadventure.repository;
+package com.jian.hobbyadventure.repository.mapper;
 
+import com.jian.hobbyadventure.repository.RecordMonthCountRow;
 import com.jian.hobbyadventure.domain.Record;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;

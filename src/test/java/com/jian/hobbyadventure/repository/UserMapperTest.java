@@ -1,6 +1,7 @@
 package com.jian.hobbyadventure.repository;
 
 import com.jian.hobbyadventure.domain.User;
+import com.jian.hobbyadventure.repository.mapper.UserMapper;
 import org.junit.jupiter.api.Test;
 import org.mybatis.spring.boot.test.autoconfigure.MybatisTest;
 import org.springframework.beans.factory.annotation.Autowired;

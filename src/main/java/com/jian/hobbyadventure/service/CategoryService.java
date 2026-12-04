@@ -1,7 +1,7 @@
 package com.jian.hobbyadventure.service;
 
 import com.jian.hobbyadventure.dto.response.CategoryResponse;
-import com.jian.hobbyadventure.repository.CategoryMapper;
+import com.jian.hobbyadventure.repository.mapper.CategoryMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 

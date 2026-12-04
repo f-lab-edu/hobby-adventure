@@ -11,10 +11,10 @@ import com.jian.hobbyadventure.dto.response.ExplorationListItemResponse;
 import com.jian.hobbyadventure.common.response.PageMeta;
 import com.jian.hobbyadventure.common.response.PageResponse;
 import com.jian.hobbyadventure.dto.response.StartExplorationResponse;
-import com.jian.hobbyadventure.repository.CategoryMapper;
-import com.jian.hobbyadventure.repository.ExplorationMapper;
-import com.jian.hobbyadventure.repository.UserExplorationMapper;
-import com.jian.hobbyadventure.repository.UserMapper;
+import com.jian.hobbyadventure.repository.mapper.CategoryMapper;
+import com.jian.hobbyadventure.repository.mapper.ExplorationMapper;
+import com.jian.hobbyadventure.repository.mapper.UserExplorationMapper;
+import com.jian.hobbyadventure.repository.mapper.UserMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
