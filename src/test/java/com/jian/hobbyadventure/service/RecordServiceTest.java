@@ -30,6 +30,7 @@ import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
@@ -42,6 +43,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -144,6 +146,19 @@ class RecordServiceTest {
         CreateRecordRequest request = new CreateRecordRequest(1L, TITLE, LocalDate.of(2025, Month.JUNE, 1), 4, Emotion.HAPPY, null, CONTENT);
         when(userExplorationMapper.findById(1L)).thenReturn(Optional.of(createUserExploration(1L, 1L, 10L, ExplorationStatus.COMPLETED)));
         when(recordMapper.existsByUserExplorationId(1L)).thenReturn(true);
+
+        assertThatThrownBy(() -> recordService.createRecord(1L, request, null))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.DUPLICATED);
+    }
+
+    @Test
+    void createRecord_동시에_만들어_DB에서_중복이면_DUPLICATED를_던진다() {
+        CreateRecordRequest request = new CreateRecordRequest(1L, TITLE, LocalDate.of(2025, Month.JUNE, 1), 4, Emotion.HAPPY, null, CONTENT);
+        when(userExplorationMapper.findById(1L)).thenReturn(Optional.of(createUserExploration(1L, 1L, 10L, ExplorationStatus.COMPLETED)));
+        when(recordMapper.existsByUserExplorationId(1L)).thenReturn(false);
+        doThrow(new DuplicateKeyException("uk_records_user_exploration")).when(recordMapper).insert(any());
 
         assertThatThrownBy(() -> recordService.createRecord(1L, request, null))
                 .isInstanceOf(BusinessException.class)

@@ -63,7 +63,8 @@ CREATE TABLE records
     created_at          TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at          TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
-    CONSTRAINT fk_records_user_exploration FOREIGN KEY (user_exploration_id) REFERENCES user_explorations (id)
+    CONSTRAINT fk_records_user_exploration FOREIGN KEY (user_exploration_id) REFERENCES user_explorations (id),
+    CONSTRAINT uk_records_user_exploration UNIQUE (user_exploration_id)
 );
 
 CREATE TABLE record_images

@@ -27,6 +27,7 @@ import com.jian.hobbyadventure.repository.mapper.RecordImageMapper;
 import com.jian.hobbyadventure.repository.mapper.RecordMapper;
 import com.jian.hobbyadventure.repository.mapper.UserExplorationMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -80,7 +81,11 @@ public class RecordService {
                 request.getContent()
         );
 
-        recordMapper.insert(record);
+        try {
+            recordMapper.insert(record);
+        } catch (DuplicateKeyException e) {
+            throw new BusinessException(ErrorCode.DUPLICATED);
+        }
 
         if (images != null && !images.isEmpty()) {
             saveRecordImages(record.getId(), images, 1);
