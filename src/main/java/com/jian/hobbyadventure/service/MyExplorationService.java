@@ -7,6 +7,7 @@ import com.jian.hobbyadventure.domain.Exploration;
 import com.jian.hobbyadventure.domain.ExplorationStatus;
 import com.jian.hobbyadventure.domain.ImageSize;
 import com.jian.hobbyadventure.domain.Record;
+import com.jian.hobbyadventure.domain.RecordImage;
 import com.jian.hobbyadventure.domain.UserExploration;
 import com.jian.hobbyadventure.domain.Waypoint;
 import com.jian.hobbyadventure.domain.WaypointImage;
@@ -16,8 +17,10 @@ import com.jian.hobbyadventure.dto.response.CompleteExplorationResponse;
 import com.jian.hobbyadventure.dto.response.MyExplorationDetailResponse;
 import com.jian.hobbyadventure.dto.response.MyExplorationListItemResponse;
 import com.jian.hobbyadventure.dto.response.MyExplorationListItemResponse.LastWaypointSummary;
+import com.jian.hobbyadventure.dto.response.MyExplorationListItemResponse.RecordSummary;
 import com.jian.hobbyadventure.repository.mapper.CategoryMapper;
 import com.jian.hobbyadventure.repository.mapper.ExplorationMapper;
+import com.jian.hobbyadventure.repository.mapper.RecordImageMapper;
 import com.jian.hobbyadventure.repository.mapper.RecordMapper;
 import com.jian.hobbyadventure.repository.mapper.UserExplorationMapper;
 import com.jian.hobbyadventure.repository.mapper.WaypointImageMapper;
@@ -42,6 +45,7 @@ public class MyExplorationService {
     private final ExplorationMapper explorationMapper;
     private final CategoryMapper categoryMapper;
     private final RecordMapper recordMapper;
+    private final RecordImageMapper recordImageMapper;
     private final WaypointMapper waypointMapper;
     private final WaypointImageMapper waypointImageMapper;
     private final ImageService imageService;
@@ -73,6 +77,7 @@ public class MyExplorationService {
 
         List<UserExploration> pageItems;
         Map<Long, LastWaypointSummary> lastWaypointMap = Map.of();
+        Map<Long, RecordSummary> recordSummaryMap = Map.of();
 
         if (status == ExplorationStatus.STARTED) {
             // 마지막 여정일(없으면 시작일) 기준 정렬을 위해, 쿼리에서 waypoints를 직접 참조하는 대신
@@ -95,6 +100,7 @@ public class MyExplorationService {
                 // 완료 탭은 정렬 기준에 여정일을 쓰지 않으므로, 이미 페이징된 결과의 id만으로 조회
                 List<Long> pageIds = pageItems.stream().map(UserExploration::getId).toList();
                 lastWaypointMap = buildLastWaypointMap(pageIds);
+                recordSummaryMap = buildRecordSummaryMap(pageIds);
             }
         }
 
@@ -110,12 +116,14 @@ public class MyExplorationService {
                 new HashSet<>(recordMapper.findUserExplorationIdsByUserExplorationIdIn(ueIds));
 
         Map<Long, LastWaypointSummary> finalLastWaypointMap = lastWaypointMap;
+        Map<Long, RecordSummary> finalRecordSummaryMap = recordSummaryMap;
         List<MyExplorationListItemResponse> data = pageItems.stream()
                 .map(ue -> {
                     Exploration e = explorationMap.get(ue.getExplorationId());
                     String categoryName = categoryNameMap.get(e.getCategoryId());
                     Boolean rowHasRecord = toHasRecord(ue.getStatus(), hasRecordSet.contains(ue.getId()));
-                    return MyExplorationListItemResponse.from(ue, e, categoryName, resolveThumbnailUrl(e, ImageSize.LIST), rowHasRecord, finalLastWaypointMap.get(ue.getId()));
+                    return MyExplorationListItemResponse.from(ue, e, categoryName, resolveThumbnailUrl(e, ImageSize.LIST), rowHasRecord,
+                            finalLastWaypointMap.get(ue.getId()), finalRecordSummaryMap.get(ue.getId()));
                 })
                 .toList();
 
@@ -148,6 +156,28 @@ public class MyExplorationService {
                     List<WaypointImage> images = imagesByWaypointId.getOrDefault(w.getId(), List.of());
                     String thumbnailUrl = images.isEmpty() ? null : imageService.generateSignedCloudFrontUrl(images.get(0).getImageUrl(), ImageSize.LIST);
                     return new LastWaypointSummary(w.getCheckedAt(), w.getMemo(), thumbnailUrl);
+                }));
+    }
+
+    private Map<Long, RecordSummary> buildRecordSummaryMap(List<Long> userExplorationIds) {
+        if (userExplorationIds.isEmpty()) {
+            return Map.of();
+        }
+
+        List<Record> records = recordMapper.findPerUserExploration(userExplorationIds);
+        if (records.isEmpty()) {
+            return Map.of();
+        }
+
+        List<Long> recordIds = records.stream().map(Record::getId).toList();
+        Map<Long, String> firstImageUrlByRecordId = recordImageMapper.findFirstPerRecord(recordIds).stream()
+                .collect(Collectors.toMap(RecordImage::getRecordId, RecordImage::getImageUrl, (first, second) -> first));
+
+        return records.stream()
+                .collect(Collectors.toMap(Record::getUserExplorationId, r -> {
+                    String imageUrl = firstImageUrlByRecordId.get(r.getId());
+                    String thumbnailUrl = imageUrl == null ? null : imageService.generateSignedCloudFrontUrl(imageUrl, ImageSize.LIST);
+                    return new RecordSummary(r.getId(), r.getTitle(), thumbnailUrl);
                 }));
     }
 

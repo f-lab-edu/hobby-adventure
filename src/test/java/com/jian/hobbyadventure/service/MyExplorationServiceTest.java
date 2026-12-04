@@ -6,6 +6,9 @@ import com.jian.hobbyadventure.common.response.PageResponse;
 import com.jian.hobbyadventure.domain.Category;
 import com.jian.hobbyadventure.domain.Exploration;
 import com.jian.hobbyadventure.domain.ExplorationStatus;
+import com.jian.hobbyadventure.domain.ImageSize;
+import com.jian.hobbyadventure.domain.Record;
+import com.jian.hobbyadventure.domain.RecordImage;
 import com.jian.hobbyadventure.domain.UserExploration;
 import com.jian.hobbyadventure.domain.Waypoint;
 import com.jian.hobbyadventure.dto.response.CompleteExplorationResponse;
@@ -13,6 +16,7 @@ import com.jian.hobbyadventure.dto.response.MyExplorationDetailResponse;
 import com.jian.hobbyadventure.dto.response.MyExplorationListItemResponse;
 import com.jian.hobbyadventure.repository.mapper.CategoryMapper;
 import com.jian.hobbyadventure.repository.mapper.ExplorationMapper;
+import com.jian.hobbyadventure.repository.mapper.RecordImageMapper;
 import com.jian.hobbyadventure.repository.mapper.RecordMapper;
 import com.jian.hobbyadventure.repository.mapper.UserExplorationMapper;
 import com.jian.hobbyadventure.repository.mapper.WaypointImageMapper;
@@ -47,6 +51,8 @@ class MyExplorationServiceTest {
     private CategoryMapper categoryMapper;
     @Mock
     private RecordMapper recordMapper;
+    @Mock
+    private RecordImageMapper recordImageMapper;
     @Mock
     private WaypointMapper waypointMapper;
     @Mock
@@ -180,6 +186,35 @@ class MyExplorationServiceTest {
         assertThat(result.getData()).hasSize(1);
         assertThat(result.getData().get(0).getLastWaypointMemo()).isEqualTo("완주함, 뿌듯했다");
         assertThat(result.getData().get(0).getLastWaypointCheckedAt()).isNotNull();
+    }
+
+    @Test
+    void getMyExplorations_COMPLETED는_카드마다_기록_정보를_채운다() {
+        UserExploration ue = createUserExploration(2L, 1L, 10L, ExplorationStatus.COMPLETED);
+        Exploration e = createExploration(10L, 1L);
+        Record record = new Record();
+        record.setId(7L);
+        record.setUserExplorationId(2L);
+        record.setTitle("첫 완주");
+        RecordImage firstImage = new RecordImage();
+        firstImage.setRecordId(7L);
+        firstImage.setImageUrl("records/7/a.jpg");
+        when(userExplorationMapper.findAllByCondition(anyLong(), any(), any(), any(), anyInt(), anyInt())).thenReturn(List.of(ue));
+        when(userExplorationMapper.countByCondition(anyLong(), any(), any(), any())).thenReturn(1L);
+        when(explorationMapper.findByIdIn(any())).thenReturn(List.of(e));
+        when(categoryMapper.findAll()).thenReturn(List.of(createCategory(1L, "운동")));
+        when(recordMapper.findUserExplorationIdsByUserExplorationIdIn(any())).thenReturn(List.of(2L));
+        when(recordMapper.findPerUserExploration(List.of(2L))).thenReturn(List.of(record));
+        when(recordImageMapper.findFirstPerRecord(List.of(7L))).thenReturn(List.of(firstImage));
+        when(imageService.generateSignedCloudFrontUrl("records/7/a.jpg", ImageSize.LIST)).thenReturn("https://cdn/records/7/a.jpg");
+
+        PageResponse<MyExplorationListItemResponse> result =
+                myExplorationService.getMyExplorations(1L, ExplorationStatus.COMPLETED, null, null, 1, 10);
+
+        MyExplorationListItemResponse.RecordSummary summary = result.getData().get(0).getRecord();
+        assertThat(summary.recordId()).isEqualTo(7L);
+        assertThat(summary.title()).isEqualTo("첫 완주");
+        assertThat(summary.thumbnailUrl()).isEqualTo("https://cdn/records/7/a.jpg");
     }
 
     @Test
