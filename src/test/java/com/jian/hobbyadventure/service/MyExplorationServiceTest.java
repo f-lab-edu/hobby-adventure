@@ -181,8 +181,8 @@ class MyExplorationServiceTest {
                 myExplorationService.getMyExplorations(1L, ExplorationStatus.COMPLETED, null, RecordFilter.ALL, 1, 10);
 
         assertThat(result.getData()).hasSize(1);
-        assertThat(result.getData().get(0).getLastWaypointMemo()).isEqualTo("완주함, 뿌듯했다");
-        assertThat(result.getData().get(0).getLastWaypointCheckedAt()).isNotNull();
+        assertThat(result.getData().get(0).getLastWaypoint().memo()).isEqualTo("완주함, 뿌듯했다");
+        assertThat(result.getData().get(0).getLastWaypoint().checkedAt()).isNotNull();
     }
 
     @Test
