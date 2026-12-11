@@ -47,11 +47,11 @@ public class ExplorationService {
         List<Exploration> explorations = explorationMapper.findPage(categoryId, size, offset);
         long totalElements = explorationMapper.count(categoryId);
 
-        List<ExplorationListItemResponse> data = explorations.stream()
+        List<ExplorationListItemResponse> explorationItems = explorations.stream()
                 .map(e -> ExplorationListItemResponse.from(e, categoryNameById.get(e.getCategoryId()), resolveThumbnailUrl(e, ImageSize.LIST)))
                 .toList();
 
-        return PageResponse.of(data, PageMeta.of(page, size, totalElements));
+        return PageResponse.of(explorationItems, PageMeta.of(page, size, totalElements));
     }
 
     public ExplorationDetailResponse getExploration(Long id) {
