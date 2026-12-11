@@ -41,19 +41,11 @@ public class ExplorationService {
                 .stream()
                 .collect(Collectors.toMap(Category::getCategoryId, Category::getName));
 
-        List<Exploration> explorations;
-        long totalElements;
-
-        if (categoryId == null) {
-            explorations = explorationMapper.findAll(size, offset);
-            totalElements = explorationMapper.countAll();
-        } else {
-            if (!categoryNameById.containsKey(categoryId)) {
-                throw new BusinessException(ErrorCode.NOT_FOUND);
-            }
-            explorations = explorationMapper.findAllByCategoryId(categoryId, size, offset);
-            totalElements = explorationMapper.countByCategoryId(categoryId);
+        if (categoryId != null && !categoryNameById.containsKey(categoryId)) {
+            throw new BusinessException(ErrorCode.NOT_FOUND);
         }
+        List<Exploration> explorations = explorationMapper.findPage(categoryId, size, offset);
+        long totalElements = explorationMapper.count(categoryId);
 
         List<ExplorationListItemResponse> data = explorations.stream()
                 .map(e -> ExplorationListItemResponse.from(e, categoryNameById.get(e.getCategoryId()), resolveThumbnailUrl(e, ImageSize.LIST)))
