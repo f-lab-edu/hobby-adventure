@@ -58,11 +58,11 @@ public class ExplorationService {
         return PageResponse.of(explorationItems, PageMeta.of(page, size, totalElements));
     }
 
-    public ExplorationDetailResponse getExploration(Long id) {
-        Exploration exploration = explorationMapper.findById(id)
+    public ExplorationDetailResponse getExploration(Long explorationId) {
+        Exploration exploration = explorationMapper.findById(explorationId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
         Category category = categoryMapper.findById(exploration.getCategoryId());
-        viewEventPublisher.publish(id);
+        viewEventPublisher.publish(explorationId);
         return ExplorationDetailResponse.from(exploration, category.getName(), resolveThumbnailUrl(exploration, ImageSize.DETAIL));
     }
 
