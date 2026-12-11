@@ -27,7 +27,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -76,8 +77,8 @@ class ExplorationServiceTest {
         List<Category> categories = List.of(createCategory(1L, "EXERCISE", "운동", 1));
         List<Exploration> explorations = List.of(createExploration(1L, 1L));
         when(categoryMapper.findAll()).thenReturn(categories);
-        when(explorationMapper.findAll(anyInt(), anyInt())).thenReturn(explorations);
-        when(explorationMapper.countAll()).thenReturn(1L);
+        when(explorationMapper.findPage(isNull(), anyInt(), anyInt())).thenReturn(explorations);
+        when(explorationMapper.count(isNull())).thenReturn(1L);
 
         PageResponse<ExplorationListItemResponse> result = explorationService.getExplorations(null, 1, 10);
 
@@ -90,8 +91,8 @@ class ExplorationServiceTest {
         List<Category> categories = List.of(createCategory(1L, "EXERCISE", "운동", 1));
         List<Exploration> explorations = List.of(createExploration(1L, 1L));
         when(categoryMapper.findAll()).thenReturn(categories);
-        when(explorationMapper.findAllByCategoryId(anyLong(), anyInt(), anyInt())).thenReturn(explorations);
-        when(explorationMapper.countByCategoryId(anyLong())).thenReturn(1L);
+        when(explorationMapper.findPage(eq(1L), anyInt(), anyInt())).thenReturn(explorations);
+        when(explorationMapper.count(eq(1L))).thenReturn(1L);
 
         PageResponse<ExplorationListItemResponse> result = explorationService.getExplorations(1L, 1, 10);
 
@@ -136,7 +137,7 @@ class ExplorationServiceTest {
 
     @Test
     void startExploration_성공_시_userExplorationMapper_insert가_호출된다() {
-        when(explorationMapper.findById(1L)).thenReturn(Optional.of(createExploration(1L, 1L)));
+        when(explorationMapper.existsById(1L)).thenReturn(true);
         when(userMapper.existsById(1L)).thenReturn(true);
 
         explorationService.startExploration(1L, 1L);
@@ -146,7 +147,7 @@ class ExplorationServiceTest {
 
     @Test
     void startExploration_존재하지_않는_탐험_시_BusinessException을_던진다() {
-        when(explorationMapper.findById(1L)).thenReturn(Optional.empty());
+        when(explorationMapper.existsById(1L)).thenReturn(false);
 
         assertThatThrownBy(() -> explorationService.startExploration(1L, 1L))
                 .isInstanceOf(BusinessException.class)
@@ -156,7 +157,7 @@ class ExplorationServiceTest {
 
     @Test
     void startExploration_존재하지_않는_사용자_시_BusinessException을_던진다() {
-        when(explorationMapper.findById(1L)).thenReturn(Optional.of(createExploration(1L, 1L)));
+        when(explorationMapper.existsById(1L)).thenReturn(true);
         when(userMapper.existsById(1L)).thenReturn(false);
 
         assertThatThrownBy(() -> explorationService.startExploration(1L, 1L))

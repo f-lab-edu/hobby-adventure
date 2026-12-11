@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -41,11 +42,11 @@ public class ExplorationController {
     }
 
     @Operation(summary = "탐험 시작")
-    @ApiResponse(responseCode = "200", description = "탐험 시작 성공")
+    @ApiResponse(responseCode = "201", description = "탐험 시작 성공")
     @PostMapping("/{id}/start")
     public ResponseEntity<CommonResponse<StartExplorationResponse>> startExploration(
             @PathVariable Long id,
             @RequestHeader("X-User-Id") Long userId) {
-        return ResponseEntity.ok(CommonResponse.of(explorationService.startExploration(id, userId)));
+        return ResponseEntity.status(HttpStatus.CREATED).body(CommonResponse.of(explorationService.startExploration(id, userId)));
     }
 }

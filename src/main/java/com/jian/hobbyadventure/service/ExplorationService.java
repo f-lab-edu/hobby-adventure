@@ -37,42 +37,39 @@ public class ExplorationService {
     public PageResponse<ExplorationListItemResponse> getExplorations(Long categoryId, int page, int size) {
         int offset = (page - 1) * size;
 
-        Map<Long, String> categoryNameMap = categoryMapper.findAll()
+        Map<Long, String> categoryNameById = categoryMapper.findAll()
                 .stream()
                 .collect(Collectors.toMap(Category::getCategoryId, Category::getName));
 
-        List<Exploration> explorations;
-        long totalElements;
-
-        if (categoryId == null) {
-            explorations = explorationMapper.findAll(size, offset);
-            totalElements = explorationMapper.countAll();
-        } else {
-            if (!categoryNameMap.containsKey(categoryId)) {
-                throw new BusinessException(ErrorCode.NOT_FOUND);
-            }
-            explorations = explorationMapper.findAllByCategoryId(categoryId, size, offset);
-            totalElements = explorationMapper.countByCategoryId(categoryId);
+        if (categoryId != null && !categoryNameById.containsKey(categoryId)) {
+            throw new BusinessException(ErrorCode.NOT_FOUND);
         }
 
-        List<ExplorationListItemResponse> data = explorations.stream()
-                .map(e -> ExplorationListItemResponse.from(e, categoryNameMap.get(e.getCategoryId()), resolveThumbnailUrl(e, ImageSize.LIST)))
+        long totalElements = explorationMapper.count(categoryId);
+        if (totalElements == 0) {
+            return PageResponse.of(List.of(), PageMeta.of(page, size, 0));
+        }
+        List<Exploration> explorations = explorationMapper.findPage(categoryId, size, offset);
+
+        List<ExplorationListItemResponse> explorationItems = explorations.stream()
+                .map(e -> ExplorationListItemResponse.from(e, categoryNameById.get(e.getCategoryId()), resolveThumbnailUrl(e, ImageSize.LIST)))
                 .toList();
 
-        return PageResponse.of(data, PageMeta.of(page, size, totalElements));
+        return PageResponse.of(explorationItems, PageMeta.of(page, size, totalElements));
     }
 
-    public ExplorationDetailResponse getExploration(Long id) {
-        Exploration exploration = explorationMapper.findById(id)
+    public ExplorationDetailResponse getExploration(Long explorationId) {
+        Exploration exploration = explorationMapper.findById(explorationId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
         Category category = categoryMapper.findById(exploration.getCategoryId());
-        viewEventPublisher.publish(id);
+        viewEventPublisher.publish(explorationId);
         return ExplorationDetailResponse.from(exploration, category.getName(), resolveThumbnailUrl(exploration, ImageSize.DETAIL));
     }
 
     public StartExplorationResponse startExploration(Long explorationId, Long userId) {
-        explorationMapper.findById(explorationId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        if (!explorationMapper.existsById(explorationId)) {
+            throw new BusinessException(ErrorCode.NOT_FOUND);
+        }
 
         if (!userMapper.existsById(userId)) {
             throw new BusinessException(ErrorCode.NOT_FOUND);
@@ -80,7 +77,7 @@ public class ExplorationService {
 
         UserExploration userExploration = UserExploration.create(userId, explorationId);
         userExplorationMapper.insert(userExploration);
-        return new StartExplorationResponse(userExploration.getId());
+        return StartExplorationResponse.of(userExploration.getId());
     }
 
     private String resolveThumbnailUrl(Exploration exploration, ImageSize size) {
