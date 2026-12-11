@@ -44,8 +44,12 @@ public class ExplorationService {
         if (categoryId != null && !categoryNameById.containsKey(categoryId)) {
             throw new BusinessException(ErrorCode.NOT_FOUND);
         }
-        List<Exploration> explorations = explorationMapper.findPage(categoryId, size, offset);
+
         long totalElements = explorationMapper.count(categoryId);
+        if (totalElements == 0) {
+            return PageResponse.of(List.of(), PageMeta.of(page, size, 0));
+        }
+        List<Exploration> explorations = explorationMapper.findPage(categoryId, size, offset);
 
         List<ExplorationListItemResponse> explorationItems = explorations.stream()
                 .map(e -> ExplorationListItemResponse.from(e, categoryNameById.get(e.getCategoryId()), resolveThumbnailUrl(e, ImageSize.LIST)))
