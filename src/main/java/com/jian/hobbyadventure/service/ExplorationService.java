@@ -63,8 +63,9 @@ public class ExplorationService {
     }
 
     public StartExplorationResponse startExploration(Long explorationId, Long userId) {
-        explorationMapper.findById(explorationId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        if (!explorationMapper.existsById(explorationId)) {
+            throw new BusinessException(ErrorCode.NOT_FOUND);
+        }
 
         if (!userMapper.existsById(userId)) {
             throw new BusinessException(ErrorCode.NOT_FOUND);

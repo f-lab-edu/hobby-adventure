@@ -22,6 +22,9 @@ public interface ExplorationMapper {
     @Select("SELECT * FROM explorations WHERE id = #{id}")
     Optional<Exploration> findById(Long id);
 
+    @Select("SELECT EXISTS(SELECT 1 FROM explorations WHERE id = #{id})")
+    boolean existsById(Long id);
+
     @Select("SELECT id FROM explorations WHERE category_id = #{categoryId}")
     List<Long> findIdsByCategoryId(@Param("categoryId") Long categoryId);
 

@@ -137,7 +137,7 @@ class ExplorationServiceTest {
 
     @Test
     void startExploration_성공_시_userExplorationMapper_insert가_호출된다() {
-        when(explorationMapper.findById(1L)).thenReturn(Optional.of(createExploration(1L, 1L)));
+        when(explorationMapper.existsById(1L)).thenReturn(true);
         when(userMapper.existsById(1L)).thenReturn(true);
 
         explorationService.startExploration(1L, 1L);
@@ -147,7 +147,7 @@ class ExplorationServiceTest {
 
     @Test
     void startExploration_존재하지_않는_탐험_시_BusinessException을_던진다() {
-        when(explorationMapper.findById(1L)).thenReturn(Optional.empty());
+        when(explorationMapper.existsById(1L)).thenReturn(false);
 
         assertThatThrownBy(() -> explorationService.startExploration(1L, 1L))
                 .isInstanceOf(BusinessException.class)
@@ -157,7 +157,7 @@ class ExplorationServiceTest {
 
     @Test
     void startExploration_존재하지_않는_사용자_시_BusinessException을_던진다() {
-        when(explorationMapper.findById(1L)).thenReturn(Optional.of(createExploration(1L, 1L)));
+        when(explorationMapper.existsById(1L)).thenReturn(true);
         when(userMapper.existsById(1L)).thenReturn(false);
 
         assertThatThrownBy(() -> explorationService.startExploration(1L, 1L))
