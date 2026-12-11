@@ -77,7 +77,7 @@ public class ExplorationService {
 
         UserExploration userExploration = UserExploration.create(userId, explorationId);
         userExplorationMapper.insert(userExploration);
-        return new StartExplorationResponse(userExploration.getId());
+        return StartExplorationResponse.of(userExploration.getId());
     }
 
     private String resolveThumbnailUrl(Exploration exploration, ImageSize size) {

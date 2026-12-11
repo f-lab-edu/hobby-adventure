@@ -8,4 +8,8 @@ import lombok.Getter;
 public class StartExplorationResponse {
 
     private final Long userExplorationId;
+
+    public static StartExplorationResponse of(Long userExplorationId) {
+        return new StartExplorationResponse(userExplorationId);
+    }
 }

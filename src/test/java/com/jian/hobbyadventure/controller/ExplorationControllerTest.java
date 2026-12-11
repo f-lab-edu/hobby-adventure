@@ -85,7 +85,7 @@ class ExplorationControllerTest {
 
     @Test
     void startExploration_성공_시_201을_반환한다() throws Exception {
-        when(explorationService.startExploration(1L, 1L)).thenReturn(new StartExplorationResponse(10L));
+        when(explorationService.startExploration(1L, 1L)).thenReturn(StartExplorationResponse.of(10L));
 
         mockMvc.perform(post("/api/v1/explorations/1/start")
                         .header("X-User-Id", 1L))
