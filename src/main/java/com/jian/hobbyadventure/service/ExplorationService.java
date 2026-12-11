@@ -37,7 +37,7 @@ public class ExplorationService {
     public PageResponse<ExplorationListItemResponse> getExplorations(Long categoryId, int page, int size) {
         int offset = (page - 1) * size;
 
-        Map<Long, String> categoryNameMap = categoryMapper.findAll()
+        Map<Long, String> categoryNameById = categoryMapper.findAll()
                 .stream()
                 .collect(Collectors.toMap(Category::getCategoryId, Category::getName));
 
@@ -48,7 +48,7 @@ public class ExplorationService {
             explorations = explorationMapper.findAll(size, offset);
             totalElements = explorationMapper.countAll();
         } else {
-            if (!categoryNameMap.containsKey(categoryId)) {
+            if (!categoryNameById.containsKey(categoryId)) {
                 throw new BusinessException(ErrorCode.NOT_FOUND);
             }
             explorations = explorationMapper.findAllByCategoryId(categoryId, size, offset);
@@ -56,7 +56,7 @@ public class ExplorationService {
         }
 
         List<ExplorationListItemResponse> data = explorations.stream()
-                .map(e -> ExplorationListItemResponse.from(e, categoryNameMap.get(e.getCategoryId()), resolveThumbnailUrl(e, ImageSize.LIST)))
+                .map(e -> ExplorationListItemResponse.from(e, categoryNameById.get(e.getCategoryId()), resolveThumbnailUrl(e, ImageSize.LIST)))
                 .toList();
 
         return PageResponse.of(data, PageMeta.of(page, size, totalElements));
