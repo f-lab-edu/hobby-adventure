@@ -76,12 +76,12 @@ public class WaypointService {
         validateOwner(userExploration, userId);
 
         int offset = (page - 1) * size;
-        long totalElements = waypointMapper.countByUserExplorationId(userExplorationId);
+        long totalElements = waypointMapper.count(userExplorationId);
         if (totalElements == 0) {
             return PageResponse.of(List.of(), PageMeta.of(page, size, 0));
         }
 
-        List<Waypoint> waypoints = waypointMapper.findAllByUserExplorationId(userExplorationId, sortOrder, size, offset);
+        List<Waypoint> waypoints = waypointMapper.findPage(userExplorationId, sortOrder, size, offset);
         if (waypoints.isEmpty()) {
             return PageResponse.of(List.of(), PageMeta.of(page, size, totalElements));
         }

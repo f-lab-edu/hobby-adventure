@@ -28,24 +28,13 @@ public interface WaypointMapper {
     @Select("SELECT * FROM waypoints WHERE id = #{id} FOR UPDATE")
     Optional<Waypoint> findByIdForUpdate(Long id);
 
-    @Select("""
-            <script>
-            SELECT * FROM waypoints WHERE user_exploration_id = #{userExplorationId}
-            ORDER BY checked_at
-            <choose>
-                <when test="sortOrder == 'oldest'">ASC</when>
-                <otherwise>DESC</otherwise>
-            </choose>
-            LIMIT #{size} OFFSET #{offset}
-            </script>
-            """)
-    List<Waypoint> findAllByUserExplorationId(@Param("userExplorationId") Long userExplorationId,
-                                              @Param("sortOrder") String sortOrder,
-                                              @Param("size") int size,
-                                              @Param("offset") int offset);
+    List<Waypoint> findPage(@Param("userExplorationId") Long userExplorationId,
+                            @Param("sortOrder") String sortOrder,
+                            @Param("size") int size,
+                            @Param("offset") int offset);
 
     @Select("SELECT COUNT(*) FROM waypoints WHERE user_exploration_id = #{userExplorationId}")
-    long countByUserExplorationId(Long userExplorationId);
+    long count(Long userExplorationId);
 
     // userExplorationId별 가장 최근 여정 1건씩만 (구현은 WaypointMapper.xml, 서브쿼리+윈도우함수라 XML로 분리)
     List<Waypoint> findLastPerUserExploration(@Param("userExplorationIds") List<Long> userExplorationIds);
