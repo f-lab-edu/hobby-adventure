@@ -33,6 +33,7 @@ public interface WaypointImageMapper {
     @Delete("DELETE FROM waypoint_images WHERE waypoint_id = #{waypointId}")
     void deleteAllByWaypointId(Long waypointId);
 
-    @Delete("DELETE FROM waypoint_images WHERE id = #{imageId}")
-    void deleteById(Long imageId);
+    @Delete("<script>DELETE FROM waypoint_images WHERE id IN " +
+            "<foreach collection='imageIds' item='id' open='(' separator=',' close=')'>#{id}</foreach></script>")
+    void deleteByIds(@Param("imageIds") List<Long> imageIds);
 }
