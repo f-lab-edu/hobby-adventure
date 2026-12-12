@@ -8,4 +8,8 @@ import lombok.Getter;
 public class CreateWaypointResponse {
 
     private final Long waypointId;
+
+    public static CreateWaypointResponse of(Long waypointId) {
+        return new CreateWaypointResponse(waypointId);
+    }
 }

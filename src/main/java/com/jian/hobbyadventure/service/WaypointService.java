@@ -66,7 +66,7 @@ public class WaypointService {
             saveWaypointImages(waypoint.getId(), images, 1);
         }
 
-        return new CreateWaypointResponse(waypoint.getId());
+        return CreateWaypointResponse.of(waypoint.getId());
     }
 
     public PageResponse<WaypointListItemResponse> getWaypoints(Long userId, Long userExplorationId, String sortOrder, int page, int size) {
@@ -113,7 +113,7 @@ public class WaypointService {
         validateOwner(userExploration, userId);
 
         List<WaypointImageResponse> images = waypointImageMapper.findAllByWaypointId(waypointId).stream()
-                .map(img -> new WaypointImageResponse(img.getId(), imageService.generateSignedCloudFrontUrl(img.getImageUrl(), ImageSize.DETAIL)))
+                .map(image -> WaypointImageResponse.from(image, imageService.generateSignedCloudFrontUrl(image.getImageUrl(), ImageSize.DETAIL)))
                 .toList();
 
         return WaypointDetailResponse.from(waypoint, images);
@@ -173,7 +173,7 @@ public class WaypointService {
             imageService.deleteImages(deletedKeys);
         }
 
-        return new UpdateWaypointResponse(waypointId);
+        return UpdateWaypointResponse.of(waypointId);
     }
 
     @Transactional
@@ -195,7 +195,7 @@ public class WaypointService {
         waypointMapper.deleteById(waypointId);
         imageService.deleteImages(imageKeys);
 
-        return new DeleteWaypointResponse(waypointId);
+        return DeleteWaypointResponse.of(waypointId);
     }
 
     private void validateOwner(UserExploration userExploration, Long userId) {
