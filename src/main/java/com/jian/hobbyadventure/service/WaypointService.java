@@ -214,11 +214,7 @@ public class WaypointService {
         List<String> relativePaths = imageService.saveWaypointImages(waypointId, files);
         List<WaypointImage> waypointImages = new ArrayList<>();
         for (int i = 0; i < relativePaths.size(); i++) {
-            WaypointImage wi = new WaypointImage();
-            wi.setWaypointId(waypointId);
-            wi.setImageUrl(relativePaths.get(i));
-            wi.setImageOrder(startOrder + i);
-            waypointImages.add(wi);
+            waypointImages.add(WaypointImage.create(waypointId, relativePaths.get(i), startOrder + i));
         }
         waypointImageMapper.insertAll(waypointImages);
     }
