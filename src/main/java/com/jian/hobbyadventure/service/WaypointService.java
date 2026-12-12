@@ -75,12 +75,12 @@ public class WaypointService {
 
         validateOwner(userExploration, userId);
 
-        int offset = (page - 1) * size;
         long totalElements = waypointMapper.count(userExplorationId);
         if (totalElements == 0) {
             return PageResponse.of(List.of(), PageMeta.of(page, size, 0));
         }
 
+        int offset = (page - 1) * size;
         List<Waypoint> waypoints = waypointMapper.findPage(userExplorationId, sortOrder, size, offset);
         if (waypoints.isEmpty()) {
             return PageResponse.of(List.of(), PageMeta.of(page, size, totalElements));
@@ -135,7 +135,7 @@ public class WaypointService {
         int newImageCount = newImages != null ? newImages.size() : 0;
 
         Map<Long, WaypointImage> currentImageById = currentImages.stream()
-                .collect(Collectors.toMap(WaypointImage::getId, img -> img));
+                .collect(Collectors.toMap(WaypointImage::getId, image -> image));
         for (Long imageId : deleteImageIds) {
             if (!currentImageById.containsKey(imageId)) {
                 throw new BusinessException(ErrorCode.NOT_FOUND);
@@ -158,7 +158,7 @@ public class WaypointService {
 
         if (newImageCount > 0) {
             int maxRemainingOrder = currentImages.stream()
-                    .filter(img -> !deleteImageIds.contains(img.getId()))
+                    .filter(image -> !deleteImageIds.contains(image.getId()))
                     .mapToInt(WaypointImage::getImageOrder)
                     .max()
                     .orElse(0);
@@ -166,11 +166,11 @@ public class WaypointService {
         }
 
         if (!deleteImageIds.isEmpty()) {
-            List<String> deletedKeys = deleteImageIds.stream()
+            List<String> deleteImageKeys = deleteImageIds.stream()
                     .map(id -> currentImageById.get(id).getImageUrl())
                     .toList();
             waypointImageMapper.deleteByIds(deleteImageIds);
-            imageService.deleteImages(deletedKeys);
+            imageService.deleteImages(deleteImageKeys);
         }
 
         return UpdateWaypointResponse.of(waypointId);
