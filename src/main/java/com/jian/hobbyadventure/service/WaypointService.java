@@ -90,7 +90,7 @@ public class WaypointService {
         Map<Long, List<WaypointImage>> imagesByWaypointId = waypointImageMapper.findAllByWaypointIds(waypointIds).stream()
                 .collect(Collectors.groupingBy(WaypointImage::getWaypointId));
 
-        List<WaypointListItemResponse> data = waypoints.stream()
+        List<WaypointListItemResponse> waypointItems = waypoints.stream()
                 .map(waypoint -> {
                     List<WaypointImage> waypointImages = imagesByWaypointId.getOrDefault(waypoint.getId(), List.of());
                     String thumbnailUrl = waypointImages.isEmpty()
@@ -100,7 +100,7 @@ public class WaypointService {
                 })
                 .toList();
 
-        return PageResponse.of(data, PageMeta.of(page, size, totalElements));
+        return PageResponse.of(waypointItems, PageMeta.of(page, size, totalElements));
     }
 
     public WaypointDetailResponse getWaypoint(Long userId, Long waypointId) {
@@ -134,10 +134,10 @@ public class WaypointService {
         List<Long> deleteImageIds = request.getDeleteImageIds() != null ? request.getDeleteImageIds() : List.of();
         int newImageCount = newImages != null ? newImages.size() : 0;
 
-        Map<Long, WaypointImage> currentImageMap = currentImages.stream()
+        Map<Long, WaypointImage> currentImageById = currentImages.stream()
                 .collect(Collectors.toMap(WaypointImage::getId, img -> img));
         for (Long imageId : deleteImageIds) {
-            if (!currentImageMap.containsKey(imageId)) {
+            if (!currentImageById.containsKey(imageId)) {
                 throw new BusinessException(ErrorCode.NOT_FOUND);
             }
         }
@@ -167,7 +167,7 @@ public class WaypointService {
 
         if (!deleteImageIds.isEmpty()) {
             List<String> deletedKeys = deleteImageIds.stream()
-                    .map(id -> currentImageMap.get(id).getImageUrl())
+                    .map(id -> currentImageById.get(id).getImageUrl())
                     .toList();
             waypointImageMapper.deleteByIds(deleteImageIds);
             imageService.deleteImages(deletedKeys);
@@ -211,10 +211,10 @@ public class WaypointService {
     }
 
     private void saveWaypointImages(Long waypointId, List<MultipartFile> files, int startOrder) {
-        List<String> relativePaths = imageService.saveWaypointImages(waypointId, files);
+        List<String> imageKeys = imageService.saveWaypointImages(waypointId, files);
         List<WaypointImage> waypointImages = new ArrayList<>();
-        for (int i = 0; i < relativePaths.size(); i++) {
-            waypointImages.add(WaypointImage.create(waypointId, relativePaths.get(i), startOrder + i));
+        for (int i = 0; i < imageKeys.size(); i++) {
+            waypointImages.add(WaypointImage.create(waypointId, imageKeys.get(i), startOrder + i));
         }
         waypointImageMapper.insertAll(waypointImages);
     }
