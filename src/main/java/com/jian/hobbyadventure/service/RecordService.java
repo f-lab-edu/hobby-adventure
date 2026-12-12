@@ -212,14 +212,6 @@ public class RecordService {
 
         recordMapper.update(record);
 
-        if (!deleteImageIds.isEmpty()) {
-            List<String> deletedKeys = deleteImageIds.stream()
-                    .map(id -> currentImageMap.get(id).getImageUrl())
-                    .toList();
-            deleteImageIds.forEach(recordImageMapper::deleteById);
-            imageService.deleteImages(deletedKeys);
-        }
-
         if (newImageCount > 0) {
             int maxRemainingOrder = currentImages.stream()
                     .filter(img -> !deleteImageIds.contains(img.getId()))
@@ -227,6 +219,14 @@ public class RecordService {
                     .max()
                     .orElse(0);
             saveRecordImages(recordId, newImages, maxRemainingOrder + 1);
+        }
+
+        if (!deleteImageIds.isEmpty()) {
+            List<String> deletedKeys = deleteImageIds.stream()
+                    .map(id -> currentImageMap.get(id).getImageUrl())
+                    .toList();
+            deleteImageIds.forEach(recordImageMapper::deleteById);
+            imageService.deleteImages(deletedKeys);
         }
 
         return new UpdateRecordResponse(recordId);
