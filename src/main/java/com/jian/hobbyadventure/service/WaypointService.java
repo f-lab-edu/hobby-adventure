@@ -47,7 +47,11 @@ public class WaypointService {
             throw new BusinessException(ErrorCode.IMAGE_LIMIT_EXCEEDED);
         }
 
-        UserExploration userExploration = validateOwnerAndStarted(userId, request.getUserExplorationId());
+        UserExploration userExploration = userExplorationMapper.findById(request.getUserExplorationId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+
+        validateOwner(userExploration, userId);
+        validateStarted(userExploration);
 
         Waypoint waypoint = Waypoint.create(
                 userExploration.getId(),
@@ -69,9 +73,7 @@ public class WaypointService {
         UserExploration userExploration = userExplorationMapper.findById(userExplorationId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
 
-        if (!userExploration.getUserId().equals(userId)) {
-            throw new BusinessException(ErrorCode.FORBIDDEN);
-        }
+        validateOwner(userExploration, userId);
 
         int offset = (page - 1) * size;
         List<Waypoint> waypoints = waypointMapper.findAllByUserExplorationId(userExplorationId, sortOrder, size, offset);
@@ -105,9 +107,7 @@ public class WaypointService {
         UserExploration userExploration = userExplorationMapper.findById(waypoint.getUserExplorationId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
 
-        if (!userExploration.getUserId().equals(userId)) {
-            throw new BusinessException(ErrorCode.FORBIDDEN);
-        }
+        validateOwner(userExploration, userId);
 
         List<WaypointImageResponse> images = waypointImageMapper.findAllByWaypointId(waypointId).stream()
                 .map(img -> new WaypointImageResponse(img.getId(), imageService.generateSignedCloudFrontUrl(img.getImageUrl(), ImageSize.DETAIL)))
@@ -121,7 +121,11 @@ public class WaypointService {
         Waypoint waypoint = waypointMapper.findByIdForUpdate(waypointId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
 
-        validateOwnerAndStarted(userId, waypoint.getUserExplorationId());
+        UserExploration userExploration = userExplorationMapper.findById(waypoint.getUserExplorationId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+
+        validateOwner(userExploration, userId);
+        validateStarted(userExploration);
 
         List<WaypointImage> currentImages = waypointImageMapper.findAllByWaypointId(waypointId);
         List<Long> deleteImageIds = request.getDeleteImageIds() != null ? request.getDeleteImageIds() : List.of();
@@ -174,7 +178,11 @@ public class WaypointService {
         Waypoint waypoint = waypointMapper.findById(waypointId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
 
-        validateOwnerAndStarted(userId, waypoint.getUserExplorationId());
+        UserExploration userExploration = userExplorationMapper.findById(waypoint.getUserExplorationId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+
+        validateOwner(userExploration, userId);
+        validateStarted(userExploration);
 
         List<String> imageKeys = waypointImageMapper.findAllByWaypointId(waypointId).stream()
                 .map(WaypointImage::getImageUrl)
@@ -187,19 +195,16 @@ public class WaypointService {
         return new DeleteWaypointResponse(waypointId);
     }
 
-    private UserExploration validateOwnerAndStarted(Long userId, Long userExplorationId) {
-        UserExploration userExploration = userExplorationMapper.findById(userExplorationId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
-
+    private void validateOwner(UserExploration userExploration, Long userId) {
         if (!userExploration.getUserId().equals(userId)) {
             throw new BusinessException(ErrorCode.FORBIDDEN);
         }
+    }
 
+    private void validateStarted(UserExploration userExploration) {
         if (userExploration.getStatus() != ExplorationStatus.STARTED) {
             throw new BusinessException(ErrorCode.INVALID_STATE);
         }
-
-        return userExploration;
     }
 
     private void saveWaypointImages(Long waypointId, List<MultipartFile> files, int startOrder) {
