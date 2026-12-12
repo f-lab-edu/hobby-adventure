@@ -169,7 +169,7 @@ public class WaypointService {
             List<String> deletedKeys = deleteImageIds.stream()
                     .map(id -> currentImageMap.get(id).getImageUrl())
                     .toList();
-            deleteImageIds.forEach(waypointImageMapper::deleteById);
+            waypointImageMapper.deleteByIds(deleteImageIds);
             imageService.deleteImages(deletedKeys);
         }
 
