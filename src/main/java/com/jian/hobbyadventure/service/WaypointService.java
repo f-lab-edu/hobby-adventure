@@ -149,14 +149,6 @@ public class WaypointService {
 
         waypointMapper.update(waypoint);
 
-        if (!deleteImageIds.isEmpty()) {
-            List<String> deletedKeys = deleteImageIds.stream()
-                    .map(id -> currentImageMap.get(id).getImageUrl())
-                    .toList();
-            deleteImageIds.forEach(waypointImageMapper::deleteById);
-            imageService.deleteImages(deletedKeys);
-        }
-
         if (newImageCount > 0) {
             int maxRemainingOrder = currentImages.stream()
                     .filter(img -> !deleteImageIds.contains(img.getId()))
@@ -164,6 +156,14 @@ public class WaypointService {
                     .max()
                     .orElse(0);
             saveWaypointImages(waypointId, newImages, maxRemainingOrder + 1);
+        }
+
+        if (!deleteImageIds.isEmpty()) {
+            List<String> deletedKeys = deleteImageIds.stream()
+                    .map(id -> currentImageMap.get(id).getImageUrl())
+                    .toList();
+            deleteImageIds.forEach(waypointImageMapper::deleteById);
+            imageService.deleteImages(deletedKeys);
         }
 
         return new UpdateWaypointResponse(waypointId);
