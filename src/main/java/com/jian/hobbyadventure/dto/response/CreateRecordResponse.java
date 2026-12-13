@@ -8,4 +8,8 @@ import lombok.Getter;
 public class CreateRecordResponse {
 
     private final Long recordId;
+
+    public static CreateRecordResponse of(Long recordId) {
+        return new CreateRecordResponse(recordId);
+    }
 }

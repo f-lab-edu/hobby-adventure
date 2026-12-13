@@ -89,7 +89,7 @@ public class RecordService {
             saveRecordImages(record.getId(), images, 1);
         }
 
-        return new CreateRecordResponse(record.getId());
+        return CreateRecordResponse.of(record.getId());
     }
 
     public PageResponse<RecordListItemResponse> getRecords(Long userId, RecordSearchCondition condition, int page, int size) {
@@ -161,7 +161,7 @@ public class RecordService {
         Category category = categoryMapper.findById(exploration.getCategoryId());
 
         List<RecordImageResponse> images = recordImageMapper.findAllByRecordId(recordId).stream()
-                .map(img -> new RecordImageResponse(img.getId(), imageService.generateSignedCloudFrontUrl(img.getImageUrl(), ImageSize.DETAIL)))
+                .map(image -> RecordImageResponse.from(image, imageService.generateSignedCloudFrontUrl(image.getImageUrl(), ImageSize.DETAIL)))
                 .toList();
 
         return RecordDetailResponse.from(record, userExploration, exploration, category.getName(), images);
@@ -223,7 +223,7 @@ public class RecordService {
             imageService.deleteImages(deletedKeys);
         }
 
-        return new UpdateRecordResponse(recordId);
+        return UpdateRecordResponse.of(recordId);
     }
 
     @Transactional
@@ -244,7 +244,7 @@ public class RecordService {
         recordMapper.deleteById(recordId);
         imageService.deleteImages(imageKeys);
 
-        return new DeleteRecordResponse(recordId);
+        return DeleteRecordResponse.of(recordId);
     }
 
     private void validateOwner(UserExploration userExploration, Long userId) {
