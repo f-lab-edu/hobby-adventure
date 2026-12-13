@@ -42,4 +42,16 @@ class RecordImageMapperTest {
         assertThat(firstImages.get(0).getImageUrl()).isEqualTo("records/7/a.jpg");
         assertThat(firstImages.get(1).getImageUrl()).isEqualTo("records/8/d.jpg");
     }
+
+    @Test
+    void 고른_사진만_지우고_나머지는_남긴다() {
+        List<RecordImage> images = recordImageMapper.findAllByRecordId(7L);
+
+        recordImageMapper.deleteByIds(List.of(images.get(0).getId(), images.get(2).getId()));
+
+        assertThat(recordImageMapper.findAllByRecordId(7L))
+                .extracting(RecordImage::getImageUrl)
+                .containsExactly("records/7/b.jpg");
+        assertThat(recordImageMapper.findAllByRecordId(8L)).hasSize(2);
+    }
 }

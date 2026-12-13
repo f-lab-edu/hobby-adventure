@@ -377,7 +377,7 @@ class RecordServiceTest {
         UpdateRecordRequest request = new UpdateRecordRequest(null, null, null, null, null, null, null);
         recordService.updateRecord(1L, 1L, request, List.of(newFile));
 
-        verify(recordImageMapper, never()).deleteById(any());
+        verify(recordImageMapper, never()).deleteByIds(any());
         verify(imageService, never()).deleteImages(any());
         verify(recordImageMapper).insertAll(anyList());
     }
@@ -393,8 +393,7 @@ class RecordServiceTest {
         UpdateRecordRequest request = new UpdateRecordRequest(null, null, null, null, null, null, List.of(1L));
         recordService.updateRecord(1L, 1L, request, null);
 
-        verify(recordImageMapper).deleteById(1L);
-        verify(recordImageMapper, never()).deleteById(2L);
+        verify(recordImageMapper).deleteByIds(List.of(1L));
         verify(imageService).deleteImages(List.of("records/1/a.jpg"));
         verify(recordImageMapper, never()).insertAll(anyList());
     }

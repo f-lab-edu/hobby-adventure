@@ -34,6 +34,7 @@ public interface RecordImageMapper {
     @Delete("DELETE FROM record_images WHERE record_id = #{recordId}")
     void deleteAllByRecordId(Long recordId);
 
-    @Delete("DELETE FROM record_images WHERE id = #{imageId}")
-    void deleteById(Long imageId);
+    @Delete("<script>DELETE FROM record_images WHERE id IN " +
+            "<foreach collection='imageIds' item='id' open='(' separator=',' close=')'>#{id}</foreach></script>")
+    void deleteByIds(@Param("imageIds") List<Long> imageIds);
 }

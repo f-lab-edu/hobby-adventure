@@ -219,7 +219,7 @@ public class RecordService {
             List<String> deletedKeys = deleteImageIds.stream()
                     .map(id -> currentImageMap.get(id).getImageUrl())
                     .toList();
-            deleteImageIds.forEach(recordImageMapper::deleteById);
+            recordImageMapper.deleteByIds(deleteImageIds);
             imageService.deleteImages(deletedKeys);
         }
 
