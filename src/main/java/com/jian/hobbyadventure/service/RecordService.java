@@ -93,7 +93,11 @@ public class RecordService {
         return CreateRecordResponse.of(record.getId());
     }
 
-    public PageResponse<RecordListItemResponse> getRecords(Long userId, Long categoryId, int page, int size) {
+    public PageResponse<RecordListItemResponse> getRecords(Long userId, Long categoryId, Integer year, Integer month, int page, int size) {
+        if (year == null && month != null) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST);
+        }
+
         List<UserExploration> userExplorations = getCompletedUserExplorations(userId, categoryId);
         if (userExplorations.isEmpty()) {
             return PageResponse.of(List.of(), PageMeta.of(page, size, 0));
@@ -101,13 +105,13 @@ public class RecordService {
 
         List<Long> userExplorationIds = userExplorations.stream().map(UserExploration::getId).toList();
 
-        long totalElements = recordMapper.count(userExplorationIds);
+        long totalElements = recordMapper.count(userExplorationIds, year, month);
         if (totalElements == 0) {
             return PageResponse.of(List.of(), PageMeta.of(page, size, 0));
         }
 
         int offset = (page - 1) * size;
-        List<Record> records = recordMapper.findPage(userExplorationIds, size, offset);
+        List<Record> records = recordMapper.findPage(userExplorationIds, year, month, size, offset);
         if (records.isEmpty()) {
             return PageResponse.of(List.of(), PageMeta.of(page, size, totalElements));
         }

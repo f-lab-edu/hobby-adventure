@@ -48,9 +48,11 @@ public class RecordController {
     public ResponseEntity<PageResponse<RecordListItemResponse>> getRecords(
             @RequestHeader("X-User-Id") Long userId,
             @RequestParam(required = false) Long categoryId,
+            @RequestParam(required = false) Integer year,
+            @RequestParam(required = false) @Min(1) @Max(12) Integer month,
             @RequestParam(defaultValue = "1") @Min(1) int page,
             @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
-        return ResponseEntity.ok(recordService.getRecords(userId, categoryId, page, size));
+        return ResponseEntity.ok(recordService.getRecords(userId, categoryId, year, month, page, size));
     }
 
     @Operation(summary = "기록 아카이브 월별 개수 조회")

@@ -266,14 +266,22 @@ class RecordServiceTest {
     }
 
     @Test
+    void getRecords_연도_없이_월만_보내면_INVALID_REQUEST를_던진다() {
+        assertThatThrownBy(() -> recordService.getRecords(1L, null, null, 11, 1, 10))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.INVALID_REQUEST);
+    }
+
+    @Test
     void getRecords_기록이_없으면_목록을_조회하지_않는다() {
         when(userExplorationMapper.findAll(completedCondition(null))).thenReturn(List.of(createUserExploration(1L, 1L, 10L, ExplorationStatus.COMPLETED)));
-        when(recordMapper.count(List.of(1L))).thenReturn(0L);
+        when(recordMapper.count(List.of(1L), null, null)).thenReturn(0L);
 
-        PageResponse<RecordListItemResponse> result = recordService.getRecords(1L, null, 1, 10);
+        PageResponse<RecordListItemResponse> result = recordService.getRecords(1L, null, null, null, 1, 10);
 
         assertThat(result.getData()).isEmpty();
-        verify(recordMapper, never()).findPage(anyList(), anyInt(), anyInt());
+        verify(recordMapper, never()).findPage(anyList(), any(), any(), anyInt(), anyInt());
     }
 
     @Test
@@ -287,14 +295,14 @@ class RecordServiceTest {
         image.setImageUrl("records/1/own.jpg");
 
         when(userExplorationMapper.findAll(completedCondition(null))).thenReturn(List.of(ue));
-        when(recordMapper.findPage(List.of(1L), 10, 0)).thenReturn(List.of(savedRecord));
-        when(recordMapper.count(List.of(1L))).thenReturn(1L);
+        when(recordMapper.findPage(List.of(1L), null, null, 10, 0)).thenReturn(List.of(savedRecord));
+        when(recordMapper.count(List.of(1L), null, null)).thenReturn(1L);
         when(recordImageMapper.findFirstPerRecord(List.of(1L))).thenReturn(List.of(image));
         when(explorationMapper.findAllByIds(List.of(10L))).thenReturn(List.of(exploration));
         when(categoryMapper.findAll()).thenReturn(List.of(createCategory(5L, "학습")));
         when(imageService.generateSignedCloudFrontUrl("records/1/own.jpg", ImageSize.LIST)).thenReturn("https://signed/own.jpg");
 
-        PageResponse<RecordListItemResponse> result = recordService.getRecords(1L, null, 1, 10);
+        PageResponse<RecordListItemResponse> result = recordService.getRecords(1L, null, null, null, 1, 10);
 
         assertThat(result.getData()).hasSize(1);
         assertThat(result.getData().get(0).getThumbnailUrl()).isEqualTo("https://signed/own.jpg");
@@ -308,13 +316,13 @@ class RecordServiceTest {
         Record savedRecord = createRecord(1L, 1L);
 
         when(userExplorationMapper.findAll(completedCondition(null))).thenReturn(List.of(ue));
-        when(recordMapper.findPage(List.of(1L), 10, 0)).thenReturn(List.of(savedRecord));
-        when(recordMapper.count(List.of(1L))).thenReturn(1L);
+        when(recordMapper.findPage(List.of(1L), null, null, 10, 0)).thenReturn(List.of(savedRecord));
+        when(recordMapper.count(List.of(1L), null, null)).thenReturn(1L);
         when(recordImageMapper.findFirstPerRecord(List.of(1L))).thenReturn(List.of());
         when(explorationMapper.findAllByIds(List.of(10L))).thenReturn(List.of(exploration));
         when(categoryMapper.findAll()).thenReturn(List.of(createCategory(5L, "학습")));
 
-        PageResponse<RecordListItemResponse> result = recordService.getRecords(1L, null, 1, 10);
+        PageResponse<RecordListItemResponse> result = recordService.getRecords(1L, null, null, null, 1, 10);
 
         assertThat(result.getData()).hasSize(1);
         assertThat(result.getData().get(0).getThumbnailUrl()).isNull();

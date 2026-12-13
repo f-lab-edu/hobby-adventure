@@ -62,7 +62,7 @@ class RecordControllerTest {
                 new RecordListItemResponse(1L, 1L, 10L, "수채화 그리기 입문", 5L, "학습", "test title",
                         null, LocalDate.of(2025, 6, 1), 4, "HAPPY", "행복", LocalDateTime.now())
         );
-        when(recordService.getRecords(anyLong(), any(), anyInt(), anyInt()))
+        when(recordService.getRecords(anyLong(), any(), any(), any(), anyInt(), anyInt()))
                 .thenReturn(PageResponse.of(data, PageMeta.of(1, 10, 1)));
 
         mockMvc.perform(get("/api/v1/records").header("X-User-Id", 1L))
@@ -167,6 +167,14 @@ class RecordControllerTest {
         mockMvc.perform(delete("/api/v1/records/1").header("X-User-Id", 1L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.recordId").value(1L));
+    }
+
+    @Test
+    void getRecords_월이_1에서_12_사이가_아니면_400을_반환한다() throws Exception {
+        mockMvc.perform(get("/api/v1/records").header("X-User-Id", 1L).param("year", "2026").param("month", "13"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/v1/records").header("X-User-Id", 1L).param("year", "2026").param("month", "0"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
