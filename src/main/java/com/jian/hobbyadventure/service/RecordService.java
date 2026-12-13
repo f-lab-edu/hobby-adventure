@@ -59,9 +59,7 @@ public class RecordService {
             throw new BusinessException(ErrorCode.IMAGE_LIMIT_EXCEEDED);
         }
 
-        UserExploration userExploration = userExplorationMapper.findById(request.getUserExplorationId())
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
-
+        UserExploration userExploration = getUserExploration(request.getUserExplorationId());
         validateOwner(userExploration, userId);
 
         if (userExploration.getStatus() != ExplorationStatus.COMPLETED) {
@@ -171,9 +169,7 @@ public class RecordService {
         Record record = recordMapper.findById(recordId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
 
-        UserExploration userExploration = userExplorationMapper.findById(record.getUserExplorationId())
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
-
+        UserExploration userExploration = getUserExploration(record.getUserExplorationId());
         validateOwner(userExploration, userId);
 
         Exploration exploration = explorationMapper.findById(userExploration.getExplorationId())
@@ -193,9 +189,7 @@ public class RecordService {
         Record record = recordMapper.findByIdForUpdate(recordId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
 
-        UserExploration userExploration = userExplorationMapper.findById(record.getUserExplorationId())
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
-
+        UserExploration userExploration = getUserExploration(record.getUserExplorationId());
         validateOwner(userExploration, userId);
 
         List<RecordImage> currentImages = recordImageMapper.findAllByRecordId(recordId);
@@ -252,9 +246,7 @@ public class RecordService {
         Record record = recordMapper.findById(recordId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
 
-        UserExploration userExploration = userExplorationMapper.findById(record.getUserExplorationId())
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
-
+        UserExploration userExploration = getUserExploration(record.getUserExplorationId());
         validateOwner(userExploration, userId);
 
         List<String> imageKeys = recordImageMapper.findAllByRecordId(recordId).stream()
@@ -266,6 +258,11 @@ public class RecordService {
         imageService.deleteImages(imageKeys);
 
         return DeleteRecordResponse.of(recordId);
+    }
+
+    private UserExploration getUserExploration(Long userExplorationId) {
+        return userExplorationMapper.findById(userExplorationId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
     }
 
     private void validateOwner(UserExploration userExploration, Long userId) {
