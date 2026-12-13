@@ -31,11 +31,11 @@ public class RecordDetailResponse {
     private final LocalDateTime createdAt;
     private final LocalDateTime updatedAt;
 
-    public static RecordDetailResponse from(Record record, UserExploration ue, Exploration exploration,
+    public static RecordDetailResponse from(Record record, UserExploration userExploration, Exploration exploration,
                                             String categoryName, List<RecordImageResponse> images) {
         return new RecordDetailResponse(
                 record.getId(),
-                ue.getId(),
+                userExploration.getId(),
                 exploration.getId(),
                 exploration.getTitle(),
                 exploration.getCategoryId(),

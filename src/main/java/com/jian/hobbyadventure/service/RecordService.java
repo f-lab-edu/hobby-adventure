@@ -123,7 +123,7 @@ public class RecordService {
                 .map(record -> userExplorationById.get(record.getUserExplorationId()).getExplorationId())
                 .distinct()
                 .toList();
-        Map<Long, Exploration> explorationById = explorationMapper.findByIdIn(explorationIds).stream()
+        Map<Long, Exploration> explorationById = explorationMapper.findAllByIds(explorationIds).stream()
                 .collect(Collectors.toMap(Exploration::getId, exploration -> exploration));
 
         Map<Long, String> categoryNameById = categoryMapper.findAll().stream()
@@ -160,8 +160,8 @@ public class RecordService {
 
         List<Long> userExplorationIds = userExplorations.stream().map(UserExploration::getId).toList();
 
-        return recordMapper.countGroupByMonth(userExplorationIds).stream()
-                .map(row -> RecordArchiveCountResponse.from(row.getMonth(), row.getCount()))
+        return recordMapper.countRecordsPerMonth(userExplorationIds).stream()
+                .map(row -> RecordArchiveCountResponse.of(row.getMonth(), row.getCount()))
                 .toList();
     }
 
@@ -276,8 +276,8 @@ public class RecordService {
         return userExplorationMapper.findAll(UserExplorationCondition.completed(userId, explorationIds, NO_FILTER));
     }
 
-    private void saveRecordImages(Long recordId, List<MultipartFile> files, int startOrder) {
-        List<String> imageKeys = imageService.saveImages(recordId, files);
+    private void saveRecordImages(Long recordId, List<MultipartFile> images, int startOrder) {
+        List<String> imageKeys = imageService.saveImages(recordId, images);
         List<RecordImage> recordImages = new ArrayList<>();
         for (int i = 0; i < imageKeys.size(); i++) {
             recordImages.add(RecordImage.create(recordId, imageKeys.get(i), startOrder + i));

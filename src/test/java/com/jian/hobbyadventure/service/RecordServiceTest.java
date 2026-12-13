@@ -58,7 +58,7 @@ class RecordServiceTest {
 
     private static final String TITLE = "title";
     private static final String CONTENT = "content";
-    private static final String FALLBACK_THUMBNAIL_URL = "explorations/fallback.jpg";
+    private static final String EXPLORATION_THUMBNAIL_URL = "explorations/fallback.jpg";
 
     @Mock private RecordMapper recordMapper;
     @Mock private RecordImageMapper recordImageMapper;
@@ -196,7 +196,7 @@ class RecordServiceTest {
         when(userExplorationMapper.findAll(completedCondition(null))).thenReturn(List.of(
                 createUserExploration(1L, 1L, 10L, ExplorationStatus.COMPLETED),
                 createUserExploration(2L, 1L, 11L, ExplorationStatus.COMPLETED)));
-        when(recordMapper.countGroupByMonth(List.of(1L, 2L))).thenReturn(List.of(row));
+        when(recordMapper.countRecordsPerMonth(List.of(1L, 2L))).thenReturn(List.of(row));
 
         List<RecordArchiveCountResponse> result = recordService.getArchiveCounts(1L, null);
 
@@ -212,7 +212,7 @@ class RecordServiceTest {
         row.setCount(1);
         when(explorationMapper.findIdsByCategoryId(5L)).thenReturn(List.of(10L));
         when(userExplorationMapper.findAll(completedCondition(List.of(10L)))).thenReturn(List.of(createUserExploration(1L, 1L, 10L, ExplorationStatus.COMPLETED)));
-        when(recordMapper.countGroupByMonth(List.of(1L))).thenReturn(List.of(row));
+        when(recordMapper.countRecordsPerMonth(List.of(1L))).thenReturn(List.of(row));
 
         List<RecordArchiveCountResponse> result = recordService.getArchiveCounts(1L, 5L);
 
@@ -280,7 +280,7 @@ class RecordServiceTest {
     void getRecords_record_자체_이미지가_있으면_그_이미지를_사용한다() {
         UserExploration ue = createUserExploration(1L, 1L, 10L, ExplorationStatus.COMPLETED);
         Exploration exploration = createExploration(10L, 5L);
-        exploration.setThumbnailUrl(FALLBACK_THUMBNAIL_URL);
+        exploration.setThumbnailUrl(EXPLORATION_THUMBNAIL_URL);
         Record savedRecord = createRecord(1L, 1L);
         RecordImage image = new RecordImage();
         image.setRecordId(1L);
@@ -290,7 +290,7 @@ class RecordServiceTest {
         when(recordMapper.findPage(List.of(1L), 10, 0)).thenReturn(List.of(savedRecord));
         when(recordMapper.count(List.of(1L))).thenReturn(1L);
         when(recordImageMapper.findFirstPerRecord(List.of(1L))).thenReturn(List.of(image));
-        when(explorationMapper.findByIdIn(List.of(10L))).thenReturn(List.of(exploration));
+        when(explorationMapper.findAllByIds(List.of(10L))).thenReturn(List.of(exploration));
         when(categoryMapper.findAll()).thenReturn(List.of(createCategory(5L, "학습")));
         when(imageService.generateSignedCloudFrontUrl("records/1/own.jpg", ImageSize.LIST)).thenReturn("https://signed/own.jpg");
 
@@ -304,14 +304,14 @@ class RecordServiceTest {
     void getRecords_record_이미지가_없으면_썸네일이_null이다() {
         UserExploration ue = createUserExploration(1L, 1L, 10L, ExplorationStatus.COMPLETED);
         Exploration exploration = createExploration(10L, 5L);
-        exploration.setThumbnailUrl(FALLBACK_THUMBNAIL_URL);
+        exploration.setThumbnailUrl(EXPLORATION_THUMBNAIL_URL);
         Record savedRecord = createRecord(1L, 1L);
 
         when(userExplorationMapper.findAll(completedCondition(null))).thenReturn(List.of(ue));
         when(recordMapper.findPage(List.of(1L), 10, 0)).thenReturn(List.of(savedRecord));
         when(recordMapper.count(List.of(1L))).thenReturn(1L);
         when(recordImageMapper.findFirstPerRecord(List.of(1L))).thenReturn(List.of());
-        when(explorationMapper.findByIdIn(List.of(10L))).thenReturn(List.of(exploration));
+        when(explorationMapper.findAllByIds(List.of(10L))).thenReturn(List.of(exploration));
         when(categoryMapper.findAll()).thenReturn(List.of(createCategory(5L, "학습")));
 
         PageResponse<RecordListItemResponse> result = recordService.getRecords(1L, null, 1, 10);

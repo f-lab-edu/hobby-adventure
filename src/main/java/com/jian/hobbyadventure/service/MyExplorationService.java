@@ -223,7 +223,7 @@ public class MyExplorationService {
                                                              Map<Long, RecordSummary> recordSummaryByUserExplorationId) {
         List<Long> explorationIds = pageUserExplorations.stream().map(UserExploration::getExplorationId).toList();
         Map<Long, Exploration> explorationById = explorationIds.isEmpty() ? Map.of() :
-                explorationMapper.findByIdIn(explorationIds).stream().collect(Collectors.toMap(Exploration::getId, e -> e));
+                explorationMapper.findAllByIds(explorationIds).stream().collect(Collectors.toMap(Exploration::getId, e -> e));
 
         Map<Long, String> categoryNameById = categoryMapper.findAll().stream()
                 .collect(Collectors.toMap(Category::getCategoryId, Category::getName));
