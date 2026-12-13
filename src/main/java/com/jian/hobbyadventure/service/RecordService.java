@@ -12,7 +12,6 @@ import com.jian.hobbyadventure.domain.Record;
 import com.jian.hobbyadventure.domain.RecordImage;
 import com.jian.hobbyadventure.domain.UserExploration;
 import com.jian.hobbyadventure.dto.request.CreateRecordRequest;
-import com.jian.hobbyadventure.dto.request.RecordSearchCondition;
 import com.jian.hobbyadventure.dto.request.UpdateRecordRequest;
 import com.jian.hobbyadventure.dto.response.CreateRecordResponse;
 import com.jian.hobbyadventure.dto.response.DeleteRecordResponse;
@@ -21,6 +20,7 @@ import com.jian.hobbyadventure.dto.response.RecordDetailResponse;
 import com.jian.hobbyadventure.dto.response.RecordImageResponse;
 import com.jian.hobbyadventure.dto.response.RecordListItemResponse;
 import com.jian.hobbyadventure.dto.response.UpdateRecordResponse;
+import com.jian.hobbyadventure.repository.condition.UserExplorationCondition;
 import com.jian.hobbyadventure.repository.mapper.CategoryMapper;
 import com.jian.hobbyadventure.repository.mapper.ExplorationMapper;
 import com.jian.hobbyadventure.repository.mapper.RecordImageMapper;
@@ -43,6 +43,7 @@ public class RecordService {
 
     private static final int MAX_IMAGE_COUNT = 10;
     private static final int FIRST_IMAGE_ORDER = 1;
+    private static final List<Long> NO_FILTER = null;
 
     private final RecordMapper recordMapper;
     private final RecordImageMapper recordImageMapper;
@@ -93,14 +94,15 @@ public class RecordService {
         return CreateRecordResponse.of(record.getId());
     }
 
-    public PageResponse<RecordListItemResponse> getRecords(Long userId, RecordSearchCondition condition, int page, int size) {
+    public PageResponse<RecordListItemResponse> getRecords(Long userId, Long categoryId, int page, int size) {
         int offset = (page - 1) * size;
 
-        List<Long> userExplorationIds = filterUserExplorationIds(userId, condition);
-
-        if (userExplorationIds.isEmpty()) {
+        List<UserExploration> userExplorations = getCompletedUserExplorations(userId, categoryId);
+        if (userExplorations.isEmpty()) {
             return PageResponse.of(List.of(), PageMeta.of(page, size, 0));
         }
+
+        List<Long> userExplorationIds = userExplorations.stream().map(UserExploration::getId).toList();
 
         List<Record> records = recordMapper.findAllByUserExplorationIds(userExplorationIds, size, offset);
         long totalElements = recordMapper.countByUserExplorationIds(userExplorationIds);
@@ -137,10 +139,12 @@ public class RecordService {
     }
 
     public List<RecordArchiveCountResponse> getArchiveCounts(Long userId, Long categoryId) {
-        List<Long> userExplorationIds = filterUserExplorationIds(userId, new RecordSearchCondition(categoryId, null));
-        if (userExplorationIds.isEmpty()) {
+        List<UserExploration> userExplorations = getCompletedUserExplorations(userId, categoryId);
+        if (userExplorations.isEmpty()) {
             return List.of();
         }
+
+        List<Long> userExplorationIds = userExplorations.stream().map(UserExploration::getId).toList();
 
         return recordMapper.countGroupByMonth(userExplorationIds).stream()
                 .map(row -> RecordArchiveCountResponse.from(row.getMonth(), row.getCount()))
@@ -254,17 +258,9 @@ public class RecordService {
         }
     }
 
-    private List<Long> filterUserExplorationIds(Long userId, RecordSearchCondition condition) {
-        if (condition.hasExplorationFilter()) {
-            return userExplorationMapper.findIdsByUserIdAndExplorationIds(userId, List.of(condition.explorationId()));
-        } else if (condition.hasCategoryFilter()) {
-            List<Long> explorationIds = explorationMapper.findIdsByCategoryId(condition.categoryId());
-            return explorationIds.isEmpty()
-                    ? List.of()
-                    : userExplorationMapper.findIdsByUserIdAndExplorationIds(userId, explorationIds);
-        } else {
-            return userExplorationMapper.findIdsByUserId(userId);
-        }
+    private List<UserExploration> getCompletedUserExplorations(Long userId, Long categoryId) {
+        List<Long> explorationIds = categoryId == null ? NO_FILTER : explorationMapper.findIdsByCategoryId(categoryId);
+        return userExplorationMapper.findAll(UserExplorationCondition.completed(userId, explorationIds, NO_FILTER));
     }
 
     private void saveRecordImages(Long recordId, List<MultipartFile> files, int startOrder) {

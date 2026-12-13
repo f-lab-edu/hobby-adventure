@@ -3,7 +3,6 @@ package com.jian.hobbyadventure.controller;
 import com.jian.hobbyadventure.common.response.CommonResponse;
 import com.jian.hobbyadventure.common.response.PageResponse;
 import com.jian.hobbyadventure.dto.request.CreateRecordRequest;
-import com.jian.hobbyadventure.dto.request.RecordSearchCondition;
 import com.jian.hobbyadventure.dto.request.UpdateRecordRequest;
 import com.jian.hobbyadventure.dto.response.CreateRecordResponse;
 import com.jian.hobbyadventure.dto.response.DeleteRecordResponse;
@@ -49,11 +48,9 @@ public class RecordController {
     public ResponseEntity<PageResponse<RecordListItemResponse>> getRecords(
             @RequestHeader("X-User-Id") Long userId,
             @RequestParam(required = false) Long categoryId,
-            @RequestParam(required = false) Long explorationId,
             @RequestParam(defaultValue = "1") @Min(1) int page,
             @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
-        RecordSearchCondition condition = new RecordSearchCondition(categoryId, explorationId);
-        return ResponseEntity.ok(recordService.getRecords(userId, condition, page, size));
+        return ResponseEntity.ok(recordService.getRecords(userId, categoryId, page, size));
     }
 
     @Operation(summary = "기록 아카이브 월별 개수 조회")
