@@ -270,11 +270,7 @@ public class RecordService {
         List<String> relativePaths = imageService.saveImages(recordId, files);
         List<RecordImage> recordImages = new ArrayList<>();
         for (int i = 0; i < relativePaths.size(); i++) {
-            RecordImage ri = new RecordImage();
-            ri.setRecordId(recordId);
-            ri.setImageUrl(relativePaths.get(i));
-            ri.setImageOrder(startOrder + i);
-            recordImages.add(ri);
+            recordImages.add(RecordImage.create(recordId, relativePaths.get(i), startOrder + i));
         }
         recordImageMapper.insertAll(recordImages);
     }
