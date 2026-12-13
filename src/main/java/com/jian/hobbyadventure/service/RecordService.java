@@ -115,43 +115,6 @@ public class RecordService {
         return PageResponse.of(getListItems(records, userExplorations), PageMeta.of(page, size, totalElements));
     }
 
-    private List<RecordListItemResponse> getListItems(List<Record> records, List<UserExploration> userExplorations) {
-        Map<Long, UserExploration> userExplorationById = userExplorations.stream()
-                .collect(Collectors.toMap(UserExploration::getId, userExploration -> userExploration));
-
-        List<Long> explorationIds = records.stream()
-                .map(record -> userExplorationById.get(record.getUserExplorationId()).getExplorationId())
-                .distinct()
-                .toList();
-        Map<Long, Exploration> explorationById = explorationMapper.findAllByIds(explorationIds).stream()
-                .collect(Collectors.toMap(Exploration::getId, exploration -> exploration));
-
-        Map<Long, String> categoryNameById = categoryMapper.findAll().stream()
-                .collect(Collectors.toMap(Category::getCategoryId, Category::getName));
-
-        Map<Long, String> thumbnailUrlByRecordId = getThumbnailUrls(records);
-
-        return records.stream()
-                .map(record -> {
-                    UserExploration userExploration = userExplorationById.get(record.getUserExplorationId());
-                    Exploration exploration = explorationById.get(userExploration.getExplorationId());
-                    String categoryName = categoryNameById.get(exploration.getCategoryId());
-                    String thumbnailUrl = thumbnailUrlByRecordId.get(record.getId());
-                    return RecordListItemResponse.from(record, userExploration, exploration, categoryName, thumbnailUrl);
-                })
-                .toList();
-    }
-
-    private Map<Long, String> getThumbnailUrls(List<Record> records) {
-        List<Long> recordIds = records.stream().map(Record::getId).toList();
-        Map<Long, String> thumbnailUrlByRecordId = new HashMap<>();
-        for (RecordImage image : recordImageMapper.findFirstPerRecord(recordIds)) {
-            String thumbnailUrl = imageService.generateSignedCloudFrontUrl(image.getImageUrl(), ImageSize.LIST);
-            thumbnailUrlByRecordId.putIfAbsent(image.getRecordId(), thumbnailUrl);
-        }
-        return thumbnailUrlByRecordId;
-    }
-
     public List<RecordArchiveCountResponse> getArchiveCounts(Long userId, Long categoryId) {
         List<UserExploration> userExplorations = getCompletedUserExplorations(userId, categoryId);
         if (userExplorations.isEmpty()) {
@@ -260,6 +223,49 @@ public class RecordService {
         return DeleteRecordResponse.of(recordId);
     }
 
+    private List<RecordListItemResponse> getListItems(List<Record> records, List<UserExploration> userExplorations) {
+        Map<Long, UserExploration> userExplorationById = userExplorations.stream()
+                .collect(Collectors.toMap(UserExploration::getId, userExploration -> userExploration));
+
+        List<Long> explorationIds = records.stream()
+                .map(record -> userExplorationById.get(record.getUserExplorationId()).getExplorationId())
+                .distinct()
+                .toList();
+
+        Map<Long, Exploration> explorationById = explorationMapper.findAllByIds(explorationIds).stream()
+                .collect(Collectors.toMap(Exploration::getId, exploration -> exploration));
+
+        Map<Long, String> categoryNameById = categoryMapper.findAll().stream()
+                .collect(Collectors.toMap(Category::getCategoryId, Category::getName));
+
+        Map<Long, String> thumbnailUrlByRecordId = getThumbnailUrls(records);
+
+        return records.stream()
+                .map(record -> {
+                    UserExploration userExploration = userExplorationById.get(record.getUserExplorationId());
+                    Exploration exploration = explorationById.get(userExploration.getExplorationId());
+                    String categoryName = categoryNameById.get(exploration.getCategoryId());
+                    String thumbnailUrl = thumbnailUrlByRecordId.get(record.getId());
+                    return RecordListItemResponse.from(record, userExploration, exploration, categoryName, thumbnailUrl);
+                })
+                .toList();
+    }
+
+    private Map<Long, String> getThumbnailUrls(List<Record> records) {
+        List<Long> recordIds = records.stream().map(Record::getId).toList();
+        Map<Long, String> thumbnailUrlByRecordId = new HashMap<>();
+        for (RecordImage image : recordImageMapper.findFirstPerRecord(recordIds)) {
+            String thumbnailUrl = imageService.generateSignedCloudFrontUrl(image.getImageUrl(), ImageSize.LIST);
+            thumbnailUrlByRecordId.putIfAbsent(image.getRecordId(), thumbnailUrl);
+        }
+        return thumbnailUrlByRecordId;
+    }
+
+    private List<UserExploration> getCompletedUserExplorations(Long userId, Long categoryId) {
+        List<Long> explorationIds = categoryId == null ? NO_FILTER : explorationMapper.findIdsByCategoryId(categoryId);
+        return userExplorationMapper.findAll(UserExplorationCondition.completed(userId, explorationIds, NO_FILTER));
+    }
+
     private UserExploration getUserExploration(Long userExplorationId) {
         return userExplorationMapper.findById(userExplorationId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
@@ -269,11 +275,6 @@ public class RecordService {
         if (!userExploration.getUserId().equals(userId)) {
             throw new BusinessException(ErrorCode.FORBIDDEN);
         }
-    }
-
-    private List<UserExploration> getCompletedUserExplorations(Long userId, Long categoryId) {
-        List<Long> explorationIds = categoryId == null ? NO_FILTER : explorationMapper.findIdsByCategoryId(categoryId);
-        return userExplorationMapper.findAll(UserExplorationCondition.completed(userId, explorationIds, NO_FILTER));
     }
 
     private void saveRecordImages(Long recordId, List<MultipartFile> images, int startOrder) {
