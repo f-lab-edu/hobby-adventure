@@ -1,5 +1,6 @@
 package com.jian.hobbyadventure.controller;
 
+import java.nio.charset.StandardCharsets;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -20,10 +21,12 @@ import com.jian.hobbyadventure.service.RecordService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -176,5 +179,56 @@ class RecordControllerTest {
     void getRecords_size가_100보다_크면_400을_반환한다() throws Exception {
         mockMvc.perform(get("/api/v1/records").header("X-User-Id", 1L).param("size", "101"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void 기록의_제목이나_장소가_255자를_넘으면_400을_반환한다() throws Exception {
+        String tooLong = "가".repeat(256);
+        String createJson = """
+                {"userExplorationId": 1, "title": "%s", "visitedDate": "2025-06-01", "rating": 4, "emotionCode": "HAPPY", "placeName": "%s", "content": "내용"}
+                """;
+
+        send(HttpMethod.POST, "/api/v1/records", createJson.formatted(tooLong, "한강")).andExpect(status().isBadRequest());
+        send(HttpMethod.POST, "/api/v1/records", createJson.formatted("제목", tooLong)).andExpect(status().isBadRequest());
+        send(HttpMethod.PATCH, "/api/v1/records/1", "{\"title\": \"%s\"}".formatted(tooLong)).andExpect(status().isBadRequest());
+        send(HttpMethod.PATCH, "/api/v1/records/1", "{\"placeName\": \"%s\"}".formatted(tooLong)).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void 기록의_제목과_장소는_255자까지_쓸_수_있다() throws Exception {
+        String longest = "가".repeat(255);
+
+        send(HttpMethod.PATCH, "/api/v1/records/1", "{\"title\": \"%s\", \"placeName\": \"%s\"}".formatted(longest, longest))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void 기록을_수정할_때_제목이나_내용이_빈칸이면_400을_반환한다() throws Exception {
+        send(HttpMethod.PATCH, "/api/v1/records/1", "{\"title\": \"   \"}").andExpect(status().isBadRequest());
+        send(HttpMethod.PATCH, "/api/v1/records/1", "{\"content\": \"\"}").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void 기록을_수정할_때_제목과_내용을_안_보내거나_여러_줄로_보내도_된다() throws Exception {
+        send(HttpMethod.PATCH, "/api/v1/records/1", "{\"rating\": 3}").andExpect(status().isOk());
+        send(HttpMethod.PATCH, "/api/v1/records/1", "{\"content\": \"첫 줄\\n\\n둘째 줄\"}").andExpect(status().isOk());
+    }
+
+    @Test
+    void 방문_날짜가_미래면_400을_반환하고_오늘은_된다() throws Exception {
+        String createJson = """
+                {"userExplorationId": 1, "title": "제목", "visitedDate": "%s", "rating": 4, "emotionCode": "HAPPY", "content": "내용"}
+                """;
+        String updateJson = "{\"visitedDate\": \"%s\"}";
+
+        send(HttpMethod.POST, "/api/v1/records", createJson.formatted(LocalDate.now().plusDays(2))).andExpect(status().isBadRequest());
+        send(HttpMethod.PATCH, "/api/v1/records/1", updateJson.formatted(LocalDate.now().plusDays(2))).andExpect(status().isBadRequest());
+        send(HttpMethod.POST, "/api/v1/records", createJson.formatted(LocalDate.now())).andExpect(status().isCreated());
+        send(HttpMethod.PATCH, "/api/v1/records/1", updateJson.formatted(LocalDate.now())).andExpect(status().isOk());
+    }
+
+    private ResultActions send(HttpMethod method, String url, String json) throws Exception {
+        MockMultipartFile requestPart = new MockMultipartFile("request", "", MediaType.APPLICATION_JSON_VALUE, json.getBytes(StandardCharsets.UTF_8));
+        return mockMvc.perform(multipart(method, url).file(requestPart).header("X-User-Id", 1L));
     }
 }
