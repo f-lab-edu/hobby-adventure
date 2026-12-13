@@ -202,6 +202,18 @@ class RecordControllerTest {
                 .andExpect(status().isOk());
     }
 
+    @Test
+    void 기록을_수정할_때_제목이나_내용이_빈칸이면_400을_반환한다() throws Exception {
+        send(HttpMethod.PATCH, "/api/v1/records/1", "{\"title\": \"   \"}").andExpect(status().isBadRequest());
+        send(HttpMethod.PATCH, "/api/v1/records/1", "{\"content\": \"\"}").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void 기록을_수정할_때_제목과_내용을_안_보내거나_여러_줄로_보내도_된다() throws Exception {
+        send(HttpMethod.PATCH, "/api/v1/records/1", "{\"rating\": 3}").andExpect(status().isOk());
+        send(HttpMethod.PATCH, "/api/v1/records/1", "{\"content\": \"첫 줄\\n\\n둘째 줄\"}").andExpect(status().isOk());
+    }
+
     private ResultActions send(HttpMethod method, String url, String json) throws Exception {
         MockMultipartFile requestPart = new MockMultipartFile("request", "", MediaType.APPLICATION_JSON_VALUE, json.getBytes(StandardCharsets.UTF_8));
         return mockMvc.perform(multipart(method, url).file(requestPart).header("X-User-Id", 1L));
