@@ -3,6 +3,7 @@ package com.jian.hobbyadventure.dto.request;
 import com.jian.hobbyadventure.domain.Emotion;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -15,6 +16,7 @@ import java.util.List;
 @AllArgsConstructor
 public class UpdateRecordRequest {
 
+    @Size(max = 255, message = "제목은 255자 이하여야 합니다.")
     private String title;
     private LocalDate visitedDate;
 
@@ -23,6 +25,7 @@ public class UpdateRecordRequest {
     private Integer rating;
 
     private Emotion emotionCode;
+    @Size(max = 255, message = "장소는 255자 이하여야 합니다.")
     private String placeName;
     private String content;
 
