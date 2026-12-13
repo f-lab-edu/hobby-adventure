@@ -11,13 +11,13 @@ import com.jian.hobbyadventure.domain.Record;
 import com.jian.hobbyadventure.domain.RecordImage;
 import com.jian.hobbyadventure.domain.UserExploration;
 import com.jian.hobbyadventure.dto.request.CreateRecordRequest;
-import com.jian.hobbyadventure.dto.request.RecordSearchCondition;
 import com.jian.hobbyadventure.dto.request.UpdateRecordRequest;
 import com.jian.hobbyadventure.common.response.PageResponse;
 import com.jian.hobbyadventure.dto.response.RecordDetailResponse;
 import com.jian.hobbyadventure.dto.response.RecordListItemResponse;
 import com.jian.hobbyadventure.dto.response.UpdateRecordResponse;
 import com.jian.hobbyadventure.dto.response.RecordArchiveCountResponse;
+import com.jian.hobbyadventure.repository.condition.UserExplorationCondition;
 import com.jian.hobbyadventure.repository.mapper.CategoryMapper;
 import com.jian.hobbyadventure.repository.mapper.ExplorationMapper;
 import com.jian.hobbyadventure.repository.mapper.RecordImageMapper;
@@ -36,12 +36,15 @@ import org.springframework.web.multipart.MultipartFile;
 import java.time.LocalDate;
 import java.time.Month;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
@@ -55,7 +58,7 @@ class RecordServiceTest {
 
     private static final String TITLE = "title";
     private static final String CONTENT = "content";
-    private static final String FALLBACK_THUMBNAIL_URL = "explorations/fallback.jpg";
+    private static final String EXPLORATION_THUMBNAIL_URL = "explorations/fallback.jpg";
 
     @Mock private RecordMapper recordMapper;
     @Mock private RecordImageMapper recordImageMapper;
@@ -74,6 +77,12 @@ class RecordServiceTest {
         ue.setExplorationId(explorationId);
         ue.setStatus(status);
         return ue;
+    }
+
+    private UserExplorationCondition completedCondition(List<Long> explorationIds) {
+        return argThat(condition -> condition.getUserId().equals(1L)
+                && condition.getStatus() == ExplorationStatus.COMPLETED
+                && Objects.equals(condition.getExplorationIds(), explorationIds));
     }
 
     private Record createRecord(Long id, Long userExplorationId) {
@@ -184,8 +193,10 @@ class RecordServiceTest {
         RecordMonthCountRow row = new RecordMonthCountRow();
         row.setMonth("2026-09");
         row.setCount(3);
-        when(userExplorationMapper.findIdsByUserId(1L)).thenReturn(List.of(1L, 2L));
-        when(recordMapper.countGroupByMonth(List.of(1L, 2L))).thenReturn(List.of(row));
+        when(userExplorationMapper.findAll(completedCondition(null))).thenReturn(List.of(
+                createUserExploration(1L, 1L, 10L, ExplorationStatus.COMPLETED),
+                createUserExploration(2L, 1L, 11L, ExplorationStatus.COMPLETED)));
+        when(recordMapper.countRecordsPerMonth(List.of(1L, 2L))).thenReturn(List.of(row));
 
         List<RecordArchiveCountResponse> result = recordService.getArchiveCounts(1L, null);
 
@@ -200,8 +211,8 @@ class RecordServiceTest {
         row.setMonth("2026-09");
         row.setCount(1);
         when(explorationMapper.findIdsByCategoryId(5L)).thenReturn(List.of(10L));
-        when(userExplorationMapper.findIdsByUserIdAndExplorationIds(1L, List.of(10L))).thenReturn(List.of(1L));
-        when(recordMapper.countGroupByMonth(List.of(1L))).thenReturn(List.of(row));
+        when(userExplorationMapper.findAll(completedCondition(List.of(10L)))).thenReturn(List.of(createUserExploration(1L, 1L, 10L, ExplorationStatus.COMPLETED)));
+        when(recordMapper.countRecordsPerMonth(List.of(1L))).thenReturn(List.of(row));
 
         List<RecordArchiveCountResponse> result = recordService.getArchiveCounts(1L, 5L);
 
@@ -211,7 +222,7 @@ class RecordServiceTest {
 
     @Test
     void getArchiveCounts_참여한_탐험이_없으면_빈목록을_반환한다() {
-        when(userExplorationMapper.findIdsByUserId(1L)).thenReturn(List.of());
+        when(userExplorationMapper.findAll(completedCondition(null))).thenReturn(List.of());
 
         List<RecordArchiveCountResponse> result = recordService.getArchiveCounts(1L, null);
 
@@ -255,25 +266,35 @@ class RecordServiceTest {
     }
 
     @Test
+    void getRecords_기록이_없으면_목록을_조회하지_않는다() {
+        when(userExplorationMapper.findAll(completedCondition(null))).thenReturn(List.of(createUserExploration(1L, 1L, 10L, ExplorationStatus.COMPLETED)));
+        when(recordMapper.count(List.of(1L))).thenReturn(0L);
+
+        PageResponse<RecordListItemResponse> result = recordService.getRecords(1L, null, 1, 10);
+
+        assertThat(result.getData()).isEmpty();
+        verify(recordMapper, never()).findPage(anyList(), anyInt(), anyInt());
+    }
+
+    @Test
     void getRecords_record_자체_이미지가_있으면_그_이미지를_사용한다() {
         UserExploration ue = createUserExploration(1L, 1L, 10L, ExplorationStatus.COMPLETED);
         Exploration exploration = createExploration(10L, 5L);
-        exploration.setThumbnailUrl(FALLBACK_THUMBNAIL_URL);
+        exploration.setThumbnailUrl(EXPLORATION_THUMBNAIL_URL);
         Record savedRecord = createRecord(1L, 1L);
         RecordImage image = new RecordImage();
         image.setRecordId(1L);
         image.setImageUrl("records/1/own.jpg");
 
-        when(userExplorationMapper.findIdsByUserId(1L)).thenReturn(List.of(1L));
-        when(recordMapper.findAllByUserExplorationIds(List.of(1L), 10, 0)).thenReturn(List.of(savedRecord));
-        when(recordMapper.countByUserExplorationIds(List.of(1L))).thenReturn(1L);
-        when(recordImageMapper.findAllByRecordIds(List.of(1L))).thenReturn(List.of(image));
-        when(userExplorationMapper.findByIdIn(List.of(1L))).thenReturn(List.of(ue));
-        when(explorationMapper.findByIdIn(List.of(10L))).thenReturn(List.of(exploration));
+        when(userExplorationMapper.findAll(completedCondition(null))).thenReturn(List.of(ue));
+        when(recordMapper.findPage(List.of(1L), 10, 0)).thenReturn(List.of(savedRecord));
+        when(recordMapper.count(List.of(1L))).thenReturn(1L);
+        when(recordImageMapper.findFirstPerRecord(List.of(1L))).thenReturn(List.of(image));
+        when(explorationMapper.findAllByIds(List.of(10L))).thenReturn(List.of(exploration));
         when(categoryMapper.findAll()).thenReturn(List.of(createCategory(5L, "학습")));
         when(imageService.generateSignedCloudFrontUrl("records/1/own.jpg", ImageSize.LIST)).thenReturn("https://signed/own.jpg");
 
-        PageResponse<RecordListItemResponse> result = recordService.getRecords(1L, new RecordSearchCondition(null, null), 1, 10);
+        PageResponse<RecordListItemResponse> result = recordService.getRecords(1L, null, 1, 10);
 
         assertThat(result.getData()).hasSize(1);
         assertThat(result.getData().get(0).getThumbnailUrl()).isEqualTo("https://signed/own.jpg");
@@ -283,18 +304,17 @@ class RecordServiceTest {
     void getRecords_record_이미지가_없으면_썸네일이_null이다() {
         UserExploration ue = createUserExploration(1L, 1L, 10L, ExplorationStatus.COMPLETED);
         Exploration exploration = createExploration(10L, 5L);
-        exploration.setThumbnailUrl(FALLBACK_THUMBNAIL_URL);
+        exploration.setThumbnailUrl(EXPLORATION_THUMBNAIL_URL);
         Record savedRecord = createRecord(1L, 1L);
 
-        when(userExplorationMapper.findIdsByUserId(1L)).thenReturn(List.of(1L));
-        when(recordMapper.findAllByUserExplorationIds(List.of(1L), 10, 0)).thenReturn(List.of(savedRecord));
-        when(recordMapper.countByUserExplorationIds(List.of(1L))).thenReturn(1L);
-        when(recordImageMapper.findAllByRecordIds(List.of(1L))).thenReturn(List.of());
-        when(userExplorationMapper.findByIdIn(List.of(1L))).thenReturn(List.of(ue));
-        when(explorationMapper.findByIdIn(List.of(10L))).thenReturn(List.of(exploration));
+        when(userExplorationMapper.findAll(completedCondition(null))).thenReturn(List.of(ue));
+        when(recordMapper.findPage(List.of(1L), 10, 0)).thenReturn(List.of(savedRecord));
+        when(recordMapper.count(List.of(1L))).thenReturn(1L);
+        when(recordImageMapper.findFirstPerRecord(List.of(1L))).thenReturn(List.of());
+        when(explorationMapper.findAllByIds(List.of(10L))).thenReturn(List.of(exploration));
         when(categoryMapper.findAll()).thenReturn(List.of(createCategory(5L, "학습")));
 
-        PageResponse<RecordListItemResponse> result = recordService.getRecords(1L, new RecordSearchCondition(null, null), 1, 10);
+        PageResponse<RecordListItemResponse> result = recordService.getRecords(1L, null, 1, 10);
 
         assertThat(result.getData()).hasSize(1);
         assertThat(result.getData().get(0).getThumbnailUrl()).isNull();
@@ -377,7 +397,7 @@ class RecordServiceTest {
         UpdateRecordRequest request = new UpdateRecordRequest(null, null, null, null, null, null, null);
         recordService.updateRecord(1L, 1L, request, List.of(newFile));
 
-        verify(recordImageMapper, never()).deleteById(any());
+        verify(recordImageMapper, never()).deleteByIds(any());
         verify(imageService, never()).deleteImages(any());
         verify(recordImageMapper).insertAll(anyList());
     }
@@ -393,8 +413,7 @@ class RecordServiceTest {
         UpdateRecordRequest request = new UpdateRecordRequest(null, null, null, null, null, null, List.of(1L));
         recordService.updateRecord(1L, 1L, request, null);
 
-        verify(recordImageMapper).deleteById(1L);
-        verify(recordImageMapper, never()).deleteById(2L);
+        verify(recordImageMapper).deleteByIds(List.of(1L));
         verify(imageService).deleteImages(List.of("records/1/a.jpg"));
         verify(recordImageMapper, never()).insertAll(anyList());
     }

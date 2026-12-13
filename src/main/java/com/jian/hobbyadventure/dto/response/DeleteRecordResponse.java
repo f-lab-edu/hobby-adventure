@@ -8,4 +8,8 @@ import lombok.Getter;
 public class DeleteRecordResponse {
 
     private final Long recordId;
+
+    public static DeleteRecordResponse of(Long recordId) {
+        return new DeleteRecordResponse(recordId);
+    }
 }

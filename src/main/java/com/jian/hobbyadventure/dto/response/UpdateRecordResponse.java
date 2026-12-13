@@ -8,4 +8,8 @@ import lombok.Getter;
 public class UpdateRecordResponse {
 
     private final Long recordId;
+
+    public static UpdateRecordResponse of(Long recordId) {
+        return new UpdateRecordResponse(recordId);
+    }
 }

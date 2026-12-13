@@ -38,13 +38,13 @@ public interface RecordMapper {
     @Select("<script>SELECT * FROM records WHERE user_exploration_id IN " +
             "<foreach collection='userExplorationIds' item='id' open='(' separator=',' close=')'>#{id}</foreach>" +
             " ORDER BY created_at DESC LIMIT #{size} OFFSET #{offset}</script>")
-    List<Record> findAllByUserExplorationIds(@Param("userExplorationIds") List<Long> userExplorationIds,
-                                             @Param("size") int size,
-                                             @Param("offset") int offset);
+    List<Record> findPage(@Param("userExplorationIds") List<Long> userExplorationIds,
+                          @Param("size") int size,
+                          @Param("offset") int offset);
 
     @Select("<script>SELECT COUNT(*) FROM records WHERE user_exploration_id IN " +
             "<foreach collection='userExplorationIds' item='id' open='(' separator=',' close=')'>#{id}</foreach></script>")
-    long countByUserExplorationIds(@Param("userExplorationIds") List<Long> userExplorationIds);
+    long count(@Param("userExplorationIds") List<Long> userExplorationIds);
 
     @Update("""
             UPDATE records
@@ -66,7 +66,7 @@ public interface RecordMapper {
     @Select("<script>SELECT DATE_FORMAT(visited_date, '%Y-%m') AS month, COUNT(*) AS count FROM records WHERE user_exploration_id IN " +
             "<foreach collection='userExplorationIds' item='id' open='(' separator=',' close=')'>#{id}</foreach>" +
             " GROUP BY month ORDER BY month</script>")
-    List<RecordMonthCountRow> countGroupByMonth(@Param("userExplorationIds") List<Long> userExplorationIds);
+    List<RecordMonthCountRow> countRecordsPerMonth(@Param("userExplorationIds") List<Long> userExplorationIds);
 
     @Delete("DELETE FROM records WHERE id = #{id}")
     void deleteById(Long id);

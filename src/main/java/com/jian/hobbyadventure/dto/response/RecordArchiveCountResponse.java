@@ -10,7 +10,7 @@ public class RecordArchiveCountResponse {
     private final String month;
     private final long count;
 
-    public static RecordArchiveCountResponse from(String month, long count) {
+    public static RecordArchiveCountResponse of(String month, long count) {
         return new RecordArchiveCountResponse(month, count);
     }
 }

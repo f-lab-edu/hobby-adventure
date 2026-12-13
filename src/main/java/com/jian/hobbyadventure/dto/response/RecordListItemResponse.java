@@ -27,11 +27,11 @@ public class RecordListItemResponse {
     private final String emotionLabel;
     private final LocalDateTime createdAt;
 
-    public static RecordListItemResponse from(Record record, UserExploration ue, Exploration exploration,
+    public static RecordListItemResponse from(Record record, UserExploration userExploration, Exploration exploration,
                                               String categoryName, String thumbnailUrl) {
         return new RecordListItemResponse(
                 record.getId(),
-                ue.getId(),
+                userExploration.getId(),
                 exploration.getId(),
                 exploration.getTitle(),
                 exploration.getCategoryId(),

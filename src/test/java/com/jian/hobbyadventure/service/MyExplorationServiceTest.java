@@ -101,7 +101,7 @@ class MyExplorationServiceTest {
         UserExploration ue = createUserExploration(1L, 1L, 10L, ExplorationStatus.STARTED);
         Exploration e = createExploration(10L, 1L);
         when(userExplorationMapper.findAll(any())).thenReturn(List.of(ue));
-        when(explorationMapper.findByIdIn(any())).thenReturn(List.of(e));
+        when(explorationMapper.findAllByIds(any())).thenReturn(List.of(e));
         when(categoryMapper.findAll()).thenReturn(List.of(createCategory(1L, "운동")));
 
         PageResponse<MyExplorationListItemResponse> result = myExplorationService.getMyExplorations(1L, ExplorationStatus.STARTED, null, RecordFilter.ALL, 1, 10);
@@ -118,7 +118,7 @@ class MyExplorationServiceTest {
         Exploration e = createExploration(10L, 1L);
         when(explorationMapper.findIdsByCategoryId(1L)).thenReturn(List.of(10L));
         when(userExplorationMapper.findAll(any())).thenReturn(List.of(ue));
-        when(explorationMapper.findByIdIn(any())).thenReturn(List.of(e));
+        when(explorationMapper.findAllByIds(any())).thenReturn(List.of(e));
         when(categoryMapper.findAll()).thenReturn(List.of(createCategory(1L, "운동")));
 
         PageResponse<MyExplorationListItemResponse> result = myExplorationService.getMyExplorations(1L, ExplorationStatus.STARTED, 1L, RecordFilter.ALL, 1, 10);
@@ -138,7 +138,7 @@ class MyExplorationServiceTest {
         when(userExplorationMapper.findAll(any())).thenReturn(List.of(old, recent));
         when(waypointMapper.findLastPerUserExploration(any())).thenReturn(List.of(recentWaypoint, oldWaypoint));
         when(waypointImageMapper.findFirstPerWaypoint(List.of(11L))).thenReturn(List.of());
-        when(explorationMapper.findByIdIn(any())).thenReturn(List.of(createExploration(10L, 1L)));
+        when(explorationMapper.findAllByIds(any())).thenReturn(List.of(createExploration(10L, 1L)));
         when(categoryMapper.findAll()).thenReturn(List.of(createCategory(1L, "운동")));
 
         PageResponse<MyExplorationListItemResponse> result = myExplorationService.getMyExplorations(1L, ExplorationStatus.STARTED, null, RecordFilter.ALL, 1, 1);
@@ -172,7 +172,7 @@ class MyExplorationServiceTest {
         when(recordMapper.findUserExplorationIdsWithRecord(List.of(1L, 2L))).thenReturn(List.of(1L));
         when(userExplorationMapper.findPage(any(), anyInt(), anyInt())).thenReturn(List.of(ue));
         when(userExplorationMapper.count(any())).thenReturn(1L);
-        when(explorationMapper.findByIdIn(any())).thenReturn(List.of(e));
+        when(explorationMapper.findAllByIds(any())).thenReturn(List.of(e));
         when(categoryMapper.findAll()).thenReturn(List.of(createCategory(1L, "운동")));
         when(recordMapper.findPerUserExploration(List.of(2L))).thenReturn(List.of());
 
@@ -208,7 +208,7 @@ class MyExplorationServiceTest {
         Waypoint waypoint = Waypoint.create(2L, "완주함, 뿌듯했다", "한강공원", LocalDateTime.now());
         when(userExplorationMapper.findPage(any(), anyInt(), anyInt())).thenReturn(List.of(ue));
         when(userExplorationMapper.count(any())).thenReturn(1L);
-        when(explorationMapper.findByIdIn(any())).thenReturn(List.of(e));
+        when(explorationMapper.findAllByIds(any())).thenReturn(List.of(e));
         when(categoryMapper.findAll()).thenReturn(List.of(createCategory(1L, "운동")));
         when(waypointMapper.findLastPerUserExploration(List.of(2L))).thenReturn(List.of(waypoint));
         when(recordMapper.findPerUserExploration(List.of(2L))).thenReturn(List.of());
@@ -235,7 +235,7 @@ class MyExplorationServiceTest {
         firstImage.setImageUrl("records/7/a.jpg");
         when(userExplorationMapper.findPage(any(), anyInt(), anyInt())).thenReturn(List.of(ue));
         when(userExplorationMapper.count(any())).thenReturn(1L);
-        when(explorationMapper.findByIdIn(any())).thenReturn(List.of(e));
+        when(explorationMapper.findAllByIds(any())).thenReturn(List.of(e));
         when(categoryMapper.findAll()).thenReturn(List.of(createCategory(1L, "운동")));
         when(recordMapper.findPerUserExploration(List.of(2L))).thenReturn(List.of(record));
         when(recordImageMapper.findFirstPerRecord(List.of(7L))).thenReturn(List.of(firstImage));

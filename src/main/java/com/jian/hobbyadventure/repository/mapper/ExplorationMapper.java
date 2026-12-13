@@ -31,5 +31,5 @@ public interface ExplorationMapper {
     @Select("<script>SELECT * FROM explorations WHERE id IN " +
             "<foreach collection='ids' item='id' open='(' separator=',' close=')'>#{id}</foreach>" +
             "</script>")
-    List<Exploration> findByIdIn(@Param("ids") List<Long> ids);
+    List<Exploration> findAllByIds(@Param("ids") List<Long> ids);
 }

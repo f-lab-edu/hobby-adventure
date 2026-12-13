@@ -8,7 +8,6 @@ import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
 import java.util.List;
-import java.util.Optional;
 
 @Mapper
 public interface RecordImageMapper {
@@ -20,11 +19,6 @@ public interface RecordImageMapper {
     @Select("SELECT * FROM record_images WHERE record_id = #{recordId} ORDER BY image_order ASC")
     List<RecordImage> findAllByRecordId(Long recordId);
 
-    @Select("<script>SELECT * FROM record_images WHERE record_id IN " +
-            "<foreach collection='recordIds' item='id' open='(' separator=',' close=')'>#{id}</foreach>" +
-            " ORDER BY image_order ASC</script>")
-    List<RecordImage> findAllByRecordIds(@Param("recordIds") List<Long> recordIds);
-
     @Select("<script>SELECT * FROM record_images WHERE (record_id, image_order) IN (" +
             "SELECT record_id, MIN(image_order) FROM record_images WHERE record_id IN " +
             "<foreach collection='recordIds' item='id' open='(' separator=',' close=')'>#{id}</foreach>" +
@@ -34,6 +28,7 @@ public interface RecordImageMapper {
     @Delete("DELETE FROM record_images WHERE record_id = #{recordId}")
     void deleteAllByRecordId(Long recordId);
 
-    @Delete("DELETE FROM record_images WHERE id = #{imageId}")
-    void deleteById(Long imageId);
+    @Delete("<script>DELETE FROM record_images WHERE id IN " +
+            "<foreach collection='imageIds' item='id' open='(' separator=',' close=')'>#{id}</foreach></script>")
+    void deleteByIds(@Param("imageIds") List<Long> imageIds);
 }

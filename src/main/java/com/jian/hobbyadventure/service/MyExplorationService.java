@@ -64,7 +64,8 @@ public class MyExplorationService {
     }
 
     public MyExplorationDetailResponse getMyExploration(Long userId, Long userExplorationId) {
-        UserExploration userExploration = findMyUserExploration(userId, userExplorationId);
+        UserExploration userExploration = getUserExploration(userExplorationId);
+        validateOwner(userExploration, userId);
 
         Exploration exploration = explorationMapper.findById(userExploration.getExplorationId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
@@ -80,7 +81,8 @@ public class MyExplorationService {
     }
 
     public CompleteExplorationResponse completeExploration(Long userId, Long userExplorationId) {
-        findMyUserExploration(userId, userExplorationId);
+        UserExploration userExploration = getUserExploration(userExplorationId);
+        validateOwner(userExploration, userId);
 
         if (userExplorationMapper.complete(userExplorationId) == 0) {
             throw new BusinessException(ErrorCode.INVALID_STATE);
@@ -223,7 +225,7 @@ public class MyExplorationService {
                                                              Map<Long, RecordSummary> recordSummaryByUserExplorationId) {
         List<Long> explorationIds = pageUserExplorations.stream().map(UserExploration::getExplorationId).toList();
         Map<Long, Exploration> explorationById = explorationIds.isEmpty() ? Map.of() :
-                explorationMapper.findByIdIn(explorationIds).stream().collect(Collectors.toMap(Exploration::getId, e -> e));
+                explorationMapper.findAllByIds(explorationIds).stream().collect(Collectors.toMap(Exploration::getId, e -> e));
 
         Map<Long, String> categoryNameById = categoryMapper.findAll().stream()
                 .collect(Collectors.toMap(Category::getCategoryId, Category::getName));
@@ -238,13 +240,15 @@ public class MyExplorationService {
                 .toList();
     }
 
-    private UserExploration findMyUserExploration(Long userId, Long userExplorationId) {
-        UserExploration userExploration = userExplorationMapper.findById(userExplorationId)
+    private UserExploration getUserExploration(Long userExplorationId) {
+        return userExplorationMapper.findById(userExplorationId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+    }
+
+    private void validateOwner(UserExploration userExploration, Long userId) {
         if (!userExploration.getUserId().equals(userId)) {
             throw new BusinessException(ErrorCode.FORBIDDEN);
         }
-        return userExploration;
     }
 
     private Boolean toHasRecord(ExplorationStatus status, boolean recordExists) {
