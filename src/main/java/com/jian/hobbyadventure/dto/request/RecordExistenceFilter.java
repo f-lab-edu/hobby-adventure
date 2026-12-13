@@ -1,6 +1,6 @@
 package com.jian.hobbyadventure.dto.request;
 
-public enum RecordFilter {
+public enum RecordExistenceFilter {
     ALL,
     NO_RECORD
 }

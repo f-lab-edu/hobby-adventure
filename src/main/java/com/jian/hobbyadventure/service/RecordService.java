@@ -266,8 +266,15 @@ public class RecordService {
     }
 
     private List<UserExploration> getCompletedUserExplorations(Long userId, Long categoryId) {
-        List<Long> explorationIds = categoryId == null ? NO_FILTER : explorationMapper.findIdsByCategoryId(categoryId);
+        List<Long> explorationIds = resolveCategoryFilter(categoryId);
         return userExplorationMapper.findAll(UserExplorationCondition.completed(userId, explorationIds, NO_FILTER));
+    }
+
+    private List<Long> resolveCategoryFilter(Long categoryId) {
+        if (categoryId == null) {
+            return NO_FILTER;
+        }
+        return explorationMapper.findIdsByCategoryId(categoryId);
     }
 
     private UserExploration getUserExploration(Long userExplorationId) {
