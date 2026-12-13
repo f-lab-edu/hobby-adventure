@@ -42,10 +42,10 @@ class RecordMapperTest {
         recordMapper.insert(createRecord(100L));
         recordMapper.insert(createRecord(101L));
 
-        assertThat(recordMapper.count(List.of(100L))).isEqualTo(1);
-        assertThat(recordMapper.count(List.of(100L, 101L))).isEqualTo(2);
-        assertThat(recordMapper.findPage(List.of(100L, 101L), 1, 0)).hasSize(1);
-        assertThat(recordMapper.findPage(List.of(100L, 101L), 1, 2)).isEmpty();
+        assertThat(recordMapper.count(List.of(100L), null, null)).isEqualTo(1);
+        assertThat(recordMapper.count(List.of(100L, 101L), null, null)).isEqualTo(2);
+        assertThat(recordMapper.findPage(List.of(100L, 101L), null, null, 1, 0)).hasSize(1);
+        assertThat(recordMapper.findPage(List.of(100L, 101L), null, null, 1, 2)).isEmpty();
     }
 
     @Test
@@ -54,9 +54,24 @@ class RecordMapperTest {
         recordMapper.insert(createRecord(101L, LocalDate.of(2026, 12, 1)));
         recordMapper.insert(createRecord(102L, LocalDate.of(2026, 12, 5)));
 
-        assertThat(recordMapper.findPage(List.of(100L, 101L, 102L), 10, 0))
+        assertThat(recordMapper.findPage(List.of(100L, 101L, 102L), null, null, 10, 0))
                 .extracting(Record::getUserExplorationId)
                 .containsExactly(102L, 100L, 101L);
+    }
+
+    @Test
+    void 연도와_월을_고르면_그때_방문한_기록만_세고_가져온다() {
+        recordMapper.insert(createRecord(100L, LocalDate.of(2028, 2, 29)));
+        recordMapper.insert(createRecord(101L, LocalDate.of(2028, 3, 1)));
+        recordMapper.insert(createRecord(102L, LocalDate.of(2027, 2, 28)));
+        List<Long> userExplorationIds = List.of(100L, 101L, 102L);
+
+        assertThat(recordMapper.count(userExplorationIds, 2028, 2)).isEqualTo(1);
+        assertThat(recordMapper.findPage(userExplorationIds, 2028, 2, 10, 0))
+                .extracting(Record::getUserExplorationId).containsExactly(100L);
+        assertThat(recordMapper.count(userExplorationIds, 2028, null)).isEqualTo(2);
+        assertThat(recordMapper.findPage(userExplorationIds, 2028, null, 10, 0))
+                .extracting(Record::getUserExplorationId).containsExactly(101L, 100L);
     }
 
     private Record createRecord(Long userExplorationId) {

@@ -35,16 +35,15 @@ public interface RecordMapper {
     @Select("SELECT EXISTS(SELECT 1 FROM records WHERE user_exploration_id = #{userExplorationId})")
     boolean existsByUserExplorationId(Long userExplorationId);
 
-    @Select("<script>SELECT * FROM records WHERE user_exploration_id IN " +
-            "<foreach collection='userExplorationIds' item='id' open='(' separator=',' close=')'>#{id}</foreach>" +
-            " ORDER BY visited_date DESC, id DESC LIMIT #{size} OFFSET #{offset}</script>")
     List<Record> findPage(@Param("userExplorationIds") List<Long> userExplorationIds,
+                          @Param("year") Integer year,
+                          @Param("month") Integer month,
                           @Param("size") int size,
                           @Param("offset") int offset);
 
-    @Select("<script>SELECT COUNT(*) FROM records WHERE user_exploration_id IN " +
-            "<foreach collection='userExplorationIds' item='id' open='(' separator=',' close=')'>#{id}</foreach></script>")
-    long count(@Param("userExplorationIds") List<Long> userExplorationIds);
+    long count(@Param("userExplorationIds") List<Long> userExplorationIds,
+               @Param("year") Integer year,
+               @Param("month") Integer month);
 
     @Update("""
             UPDATE records
