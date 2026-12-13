@@ -19,11 +19,6 @@ public interface RecordImageMapper {
     @Select("SELECT * FROM record_images WHERE record_id = #{recordId} ORDER BY image_order ASC")
     List<RecordImage> findAllByRecordId(Long recordId);
 
-    @Select("<script>SELECT * FROM record_images WHERE record_id IN " +
-            "<foreach collection='recordIds' item='id' open='(' separator=',' close=')'>#{id}</foreach>" +
-            " ORDER BY image_order ASC</script>")
-    List<RecordImage> findAllByRecordIds(@Param("recordIds") List<Long> recordIds);
-
     @Select("<script>SELECT * FROM record_images WHERE (record_id, image_order) IN (" +
             "SELECT record_id, MIN(image_order) FROM record_images WHERE record_id IN " +
             "<foreach collection='recordIds' item='id' open='(' separator=',' close=')'>#{id}</foreach>" +

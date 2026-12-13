@@ -34,8 +34,4 @@ public interface UserExplorationMapper {
 
     @Update("UPDATE user_explorations SET status = 'COMPLETED', completed_at = NOW() WHERE id = #{id} AND status = 'STARTED'")
     int complete(Long id);
-
-    @Select("<script>SELECT * FROM user_explorations WHERE id IN " +
-            "<foreach collection='ids' item='id' open='(' separator=',' close=')'>#{id}</foreach></script>")
-    List<UserExploration> findByIdIn(@Param("ids") List<Long> ids);
 }

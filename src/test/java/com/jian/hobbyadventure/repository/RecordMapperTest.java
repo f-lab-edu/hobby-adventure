@@ -10,7 +10,9 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.test.context.jdbc.Sql;
 
 import java.time.LocalDate;
+import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @MybatisTest
@@ -18,7 +20,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         "INSERT INTO users (user_id, email, password, nickname) VALUES (1, 'a@a.com', 'pw', 'tester')",
         "INSERT INTO categories (category_id, code, name, display_order) VALUES (1, 'EXE', '운동', 1)",
         "INSERT INTO explorations (id, category_id, title, short_description, description) VALUES (10, 1, '러닝', '요약', '설명')",
-        "INSERT INTO user_explorations (id, user_id, exploration_id, status, completed_at) VALUES (100, 1, 10, 'COMPLETED', NOW())"
+        "INSERT INTO user_explorations (id, user_id, exploration_id, status, completed_at) VALUES (100, 1, 10, 'COMPLETED', NOW())",
+        "INSERT INTO user_explorations (id, user_id, exploration_id, status, completed_at) VALUES (101, 1, 10, 'COMPLETED', NOW())"
 })
 class RecordMapperTest {
 
@@ -31,6 +34,17 @@ class RecordMapperTest {
 
         assertThatThrownBy(() -> recordMapper.insert(createRecord(100L)))
                 .isInstanceOf(DuplicateKeyException.class);
+    }
+
+    @Test
+    void 고른_탐험의_기록만_세고_한_페이지씩_가져온다() {
+        recordMapper.insert(createRecord(100L));
+        recordMapper.insert(createRecord(101L));
+
+        assertThat(recordMapper.count(List.of(100L))).isEqualTo(1);
+        assertThat(recordMapper.count(List.of(100L, 101L))).isEqualTo(2);
+        assertThat(recordMapper.findPage(List.of(100L, 101L), 1, 0)).hasSize(1);
+        assertThat(recordMapper.findPage(List.of(100L, 101L), 1, 2)).isEmpty();
     }
 
     private Record createRecord(Long userExplorationId) {

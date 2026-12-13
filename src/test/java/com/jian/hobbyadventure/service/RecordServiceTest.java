@@ -289,8 +289,7 @@ class RecordServiceTest {
         when(userExplorationMapper.findAll(completedCondition(null))).thenReturn(List.of(ue));
         when(recordMapper.findPage(List.of(1L), 10, 0)).thenReturn(List.of(savedRecord));
         when(recordMapper.count(List.of(1L))).thenReturn(1L);
-        when(recordImageMapper.findAllByRecordIds(List.of(1L))).thenReturn(List.of(image));
-        when(userExplorationMapper.findByIdIn(List.of(1L))).thenReturn(List.of(ue));
+        when(recordImageMapper.findFirstPerRecord(List.of(1L))).thenReturn(List.of(image));
         when(explorationMapper.findByIdIn(List.of(10L))).thenReturn(List.of(exploration));
         when(categoryMapper.findAll()).thenReturn(List.of(createCategory(5L, "학습")));
         when(imageService.generateSignedCloudFrontUrl("records/1/own.jpg", ImageSize.LIST)).thenReturn("https://signed/own.jpg");
@@ -311,8 +310,7 @@ class RecordServiceTest {
         when(userExplorationMapper.findAll(completedCondition(null))).thenReturn(List.of(ue));
         when(recordMapper.findPage(List.of(1L), 10, 0)).thenReturn(List.of(savedRecord));
         when(recordMapper.count(List.of(1L))).thenReturn(1L);
-        when(recordImageMapper.findAllByRecordIds(List.of(1L))).thenReturn(List.of());
-        when(userExplorationMapper.findByIdIn(List.of(1L))).thenReturn(List.of(ue));
+        when(recordImageMapper.findFirstPerRecord(List.of(1L))).thenReturn(List.of());
         when(explorationMapper.findByIdIn(List.of(10L))).thenReturn(List.of(exploration));
         when(categoryMapper.findAll()).thenReturn(List.of(createCategory(5L, "학습")));
 
