@@ -37,7 +37,7 @@ public interface RecordMapper {
 
     @Select("<script>SELECT * FROM records WHERE user_exploration_id IN " +
             "<foreach collection='userExplorationIds' item='id' open='(' separator=',' close=')'>#{id}</foreach>" +
-            " ORDER BY created_at DESC LIMIT #{size} OFFSET #{offset}</script>")
+            " ORDER BY visited_date DESC, id DESC LIMIT #{size} OFFSET #{offset}</script>")
     List<Record> findPage(@Param("userExplorationIds") List<Long> userExplorationIds,
                           @Param("size") int size,
                           @Param("offset") int offset);

@@ -21,7 +21,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         "INSERT INTO categories (category_id, code, name, display_order) VALUES (1, 'EXE', '운동', 1)",
         "INSERT INTO explorations (id, category_id, title, short_description, description) VALUES (10, 1, '러닝', '요약', '설명')",
         "INSERT INTO user_explorations (id, user_id, exploration_id, status, completed_at) VALUES (100, 1, 10, 'COMPLETED', NOW())",
-        "INSERT INTO user_explorations (id, user_id, exploration_id, status, completed_at) VALUES (101, 1, 10, 'COMPLETED', NOW())"
+        "INSERT INTO user_explorations (id, user_id, exploration_id, status, completed_at) VALUES (101, 1, 10, 'COMPLETED', NOW())",
+        "INSERT INTO user_explorations (id, user_id, exploration_id, status, completed_at) VALUES (102, 1, 10, 'COMPLETED', NOW())"
 })
 class RecordMapperTest {
 
@@ -47,7 +48,22 @@ class RecordMapperTest {
         assertThat(recordMapper.findPage(List.of(100L, 101L), 1, 2)).isEmpty();
     }
 
+    @Test
+    void 방문_날짜가_최근인_순으로_가져오고_같은_날이면_나중에_쓴_기록이_먼저다() {
+        recordMapper.insert(createRecord(100L, LocalDate.of(2026, 12, 5)));
+        recordMapper.insert(createRecord(101L, LocalDate.of(2026, 12, 1)));
+        recordMapper.insert(createRecord(102L, LocalDate.of(2026, 12, 5)));
+
+        assertThat(recordMapper.findPage(List.of(100L, 101L, 102L), 10, 0))
+                .extracting(Record::getUserExplorationId)
+                .containsExactly(102L, 100L, 101L);
+    }
+
     private Record createRecord(Long userExplorationId) {
-        return Record.create(userExplorationId, "제목", LocalDate.of(2026, 12, 1), 4, Emotion.HAPPY, null, "내용");
+        return createRecord(userExplorationId, LocalDate.of(2026, 12, 1));
+    }
+
+    private Record createRecord(Long userExplorationId, LocalDate visitedDate) {
+        return Record.create(userExplorationId, "제목", visitedDate, 4, Emotion.HAPPY, null, "내용");
     }
 }
