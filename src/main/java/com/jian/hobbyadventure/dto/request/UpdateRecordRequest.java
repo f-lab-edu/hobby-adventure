@@ -3,6 +3,7 @@ package com.jian.hobbyadventure.dto.request;
 import com.jian.hobbyadventure.domain.Emotion;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
@@ -20,6 +21,7 @@ public class UpdateRecordRequest {
     @Pattern(regexp = "(?s).*\\S.*", message = "제목을 입력해주세요.")
     @Size(max = 255, message = "제목은 255자 이하여야 합니다.")
     private String title;
+    @PastOrPresent(message = "방문 날짜는 오늘까지만 선택할 수 있습니다.")
     private LocalDate visitedDate;
 
     @Min(value = 1, message = "별점은 1 이상이어야 합니다.")

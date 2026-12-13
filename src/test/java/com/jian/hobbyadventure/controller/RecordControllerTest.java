@@ -214,6 +214,19 @@ class RecordControllerTest {
         send(HttpMethod.PATCH, "/api/v1/records/1", "{\"content\": \"첫 줄\\n\\n둘째 줄\"}").andExpect(status().isOk());
     }
 
+    @Test
+    void 방문_날짜가_미래면_400을_반환하고_오늘은_된다() throws Exception {
+        String createJson = """
+                {"userExplorationId": 1, "title": "제목", "visitedDate": "%s", "rating": 4, "emotionCode": "HAPPY", "content": "내용"}
+                """;
+        String updateJson = "{\"visitedDate\": \"%s\"}";
+
+        send(HttpMethod.POST, "/api/v1/records", createJson.formatted(LocalDate.now().plusDays(2))).andExpect(status().isBadRequest());
+        send(HttpMethod.PATCH, "/api/v1/records/1", updateJson.formatted(LocalDate.now().plusDays(2))).andExpect(status().isBadRequest());
+        send(HttpMethod.POST, "/api/v1/records", createJson.formatted(LocalDate.now())).andExpect(status().isCreated());
+        send(HttpMethod.PATCH, "/api/v1/records/1", updateJson.formatted(LocalDate.now())).andExpect(status().isOk());
+    }
+
     private ResultActions send(HttpMethod method, String url, String json) throws Exception {
         MockMultipartFile requestPart = new MockMultipartFile("request", "", MediaType.APPLICATION_JSON_VALUE, json.getBytes(StandardCharsets.UTF_8));
         return mockMvc.perform(multipart(method, url).file(requestPart).header("X-User-Id", 1L));
