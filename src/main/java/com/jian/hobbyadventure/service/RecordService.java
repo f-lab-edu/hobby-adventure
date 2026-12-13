@@ -42,6 +42,7 @@ import java.util.stream.Collectors;
 public class RecordService {
 
     private static final int MAX_IMAGE_COUNT = 10;
+    private static final int FIRST_IMAGE_ORDER = 1;
 
     private final RecordMapper recordMapper;
     private final RecordImageMapper recordImageMapper;
@@ -65,12 +66,12 @@ public class RecordService {
             throw new BusinessException(ErrorCode.INVALID_STATE);
         }
 
-        if (recordMapper.existsByUserExplorationId(request.getUserExplorationId())) {
+        if (recordMapper.existsByUserExplorationId(userExploration.getId())) {
             throw new BusinessException(ErrorCode.DUPLICATED);
         }
 
         Record record = Record.create(
-                request.getUserExplorationId(),
+                userExploration.getId(),
                 request.getTitle(),
                 request.getVisitedDate(),
                 request.getRating(),
@@ -86,7 +87,7 @@ public class RecordService {
         }
 
         if (images != null && !images.isEmpty()) {
-            saveRecordImages(record.getId(), images, 1);
+            saveRecordImages(record.getId(), images, FIRST_IMAGE_ORDER);
         }
 
         return CreateRecordResponse.of(record.getId());
@@ -181,10 +182,10 @@ public class RecordService {
         List<Long> deleteImageIds = request.getDeleteImageIds() != null ? request.getDeleteImageIds() : List.of();
         int newImageCount = newImages != null ? newImages.size() : 0;
 
-        Map<Long, RecordImage> currentImageMap = currentImages.stream()
-                .collect(Collectors.toMap(RecordImage::getId, img -> img));
+        Map<Long, RecordImage> currentImageById = currentImages.stream()
+                .collect(Collectors.toMap(RecordImage::getId, image -> image));
         for (Long imageId : deleteImageIds) {
-            if (!currentImageMap.containsKey(imageId)) {
+            if (!currentImageById.containsKey(imageId)) {
                 throw new BusinessException(ErrorCode.NOT_FOUND);
             }
         }
@@ -208,7 +209,7 @@ public class RecordService {
 
         if (newImageCount > 0) {
             int maxRemainingOrder = currentImages.stream()
-                    .filter(img -> !deleteImageIds.contains(img.getId()))
+                    .filter(image -> !deleteImageIds.contains(image.getId()))
                     .mapToInt(RecordImage::getImageOrder)
                     .max()
                     .orElse(0);
@@ -216,11 +217,11 @@ public class RecordService {
         }
 
         if (!deleteImageIds.isEmpty()) {
-            List<String> deletedKeys = deleteImageIds.stream()
-                    .map(id -> currentImageMap.get(id).getImageUrl())
+            List<String> deleteImageKeys = deleteImageIds.stream()
+                    .map(id -> currentImageById.get(id).getImageUrl())
                     .toList();
             recordImageMapper.deleteByIds(deleteImageIds);
-            imageService.deleteImages(deletedKeys);
+            imageService.deleteImages(deleteImageKeys);
         }
 
         return UpdateRecordResponse.of(recordId);
@@ -267,10 +268,10 @@ public class RecordService {
     }
 
     private void saveRecordImages(Long recordId, List<MultipartFile> files, int startOrder) {
-        List<String> relativePaths = imageService.saveImages(recordId, files);
+        List<String> imageKeys = imageService.saveImages(recordId, files);
         List<RecordImage> recordImages = new ArrayList<>();
-        for (int i = 0; i < relativePaths.size(); i++) {
-            recordImages.add(RecordImage.create(recordId, relativePaths.get(i), startOrder + i));
+        for (int i = 0; i < imageKeys.size(); i++) {
+            recordImages.add(RecordImage.create(recordId, imageKeys.get(i), startOrder + i));
         }
         recordImageMapper.insertAll(recordImages);
     }
