@@ -3,7 +3,7 @@ package com.jian.hobbyadventure.controller;
 import com.jian.hobbyadventure.common.response.CommonResponse;
 import com.jian.hobbyadventure.common.response.PageResponse;
 import com.jian.hobbyadventure.domain.ExplorationStatus;
-import com.jian.hobbyadventure.dto.request.RecordFilter;
+import com.jian.hobbyadventure.dto.request.RecordExistenceFilter;
 import com.jian.hobbyadventure.dto.response.CompleteExplorationResponse;
 import com.jian.hobbyadventure.dto.response.MyExplorationDetailResponse;
 import com.jian.hobbyadventure.dto.response.MyExplorationListItemResponse;
@@ -33,7 +33,7 @@ public class MyExplorationController {
             @RequestHeader("X-User-Id") Long userId,
             @RequestParam ExplorationStatus status,
             @RequestParam(required = false) Long categoryId,
-            @RequestParam(defaultValue = "ALL") RecordFilter recordFilter,
+            @RequestParam(defaultValue = "ALL") RecordExistenceFilter recordFilter,
             @RequestParam(defaultValue = "1") @Min(1) int page,
             @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
         return ResponseEntity.ok(myExplorationService.getMyExplorations(userId, status, categoryId, recordFilter, page, size));

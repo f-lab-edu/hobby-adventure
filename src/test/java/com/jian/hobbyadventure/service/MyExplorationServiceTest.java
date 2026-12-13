@@ -11,7 +11,7 @@ import com.jian.hobbyadventure.domain.Record;
 import com.jian.hobbyadventure.domain.RecordImage;
 import com.jian.hobbyadventure.domain.UserExploration;
 import com.jian.hobbyadventure.domain.Waypoint;
-import com.jian.hobbyadventure.dto.request.RecordFilter;
+import com.jian.hobbyadventure.dto.request.RecordExistenceFilter;
 import com.jian.hobbyadventure.dto.response.CompleteExplorationResponse;
 import com.jian.hobbyadventure.dto.response.MyExplorationDetailResponse;
 import com.jian.hobbyadventure.dto.response.MyExplorationListItemResponse;
@@ -104,7 +104,7 @@ class MyExplorationServiceTest {
         when(explorationMapper.findAllByIds(any())).thenReturn(List.of(e));
         when(categoryMapper.findAll()).thenReturn(List.of(createCategory(1L, "운동")));
 
-        PageResponse<MyExplorationListItemResponse> result = myExplorationService.getMyExplorations(1L, ExplorationStatus.STARTED, null, RecordFilter.ALL, 1, 10);
+        PageResponse<MyExplorationListItemResponse> result = myExplorationService.getMyExplorations(1L, ExplorationStatus.STARTED, null, RecordExistenceFilter.ALL, 1, 10);
 
         assertThat(result.getData()).hasSize(1);
         assertThat(result.getData().get(0).getCategoryName()).isEqualTo("운동");
@@ -121,7 +121,7 @@ class MyExplorationServiceTest {
         when(explorationMapper.findAllByIds(any())).thenReturn(List.of(e));
         when(categoryMapper.findAll()).thenReturn(List.of(createCategory(1L, "운동")));
 
-        PageResponse<MyExplorationListItemResponse> result = myExplorationService.getMyExplorations(1L, ExplorationStatus.STARTED, 1L, RecordFilter.ALL, 1, 10);
+        PageResponse<MyExplorationListItemResponse> result = myExplorationService.getMyExplorations(1L, ExplorationStatus.STARTED, 1L, RecordExistenceFilter.ALL, 1, 10);
 
         assertThat(result.getData()).hasSize(1);
         verify(recordMapper, never()).findPerUserExploration(any());
@@ -141,7 +141,7 @@ class MyExplorationServiceTest {
         when(explorationMapper.findAllByIds(any())).thenReturn(List.of(createExploration(10L, 1L)));
         when(categoryMapper.findAll()).thenReturn(List.of(createCategory(1L, "운동")));
 
-        PageResponse<MyExplorationListItemResponse> result = myExplorationService.getMyExplorations(1L, ExplorationStatus.STARTED, null, RecordFilter.ALL, 1, 1);
+        PageResponse<MyExplorationListItemResponse> result = myExplorationService.getMyExplorations(1L, ExplorationStatus.STARTED, null, RecordExistenceFilter.ALL, 1, 1);
 
         assertThat(result.getData()).hasSize(1);
         assertThat(result.getData().get(0).getLastWaypoint().memo()).isEqualTo("최근");
@@ -153,7 +153,7 @@ class MyExplorationServiceTest {
     void getMyExplorations_탐험이_없는_카테고리를_고르면_빈목록을_반환한다() {
         when(explorationMapper.findIdsByCategoryId(5L)).thenReturn(List.of());
 
-        PageResponse<MyExplorationListItemResponse> result = myExplorationService.getMyExplorations(1L, ExplorationStatus.STARTED, 5L, RecordFilter.ALL, 1, 10);
+        PageResponse<MyExplorationListItemResponse> result = myExplorationService.getMyExplorations(1L, ExplorationStatus.STARTED, 5L, RecordExistenceFilter.ALL, 1, 10);
 
         assertThat(result.getData()).isEmpty();
         ArgumentCaptor<UserExplorationCondition> captor = ArgumentCaptor.forClass(UserExplorationCondition.class);
@@ -177,7 +177,7 @@ class MyExplorationServiceTest {
         when(recordMapper.findPerUserExploration(List.of(2L))).thenReturn(List.of());
 
         PageResponse<MyExplorationListItemResponse> result =
-                myExplorationService.getMyExplorations(1L, ExplorationStatus.COMPLETED, null, RecordFilter.NO_RECORD, 1, 10);
+                myExplorationService.getMyExplorations(1L, ExplorationStatus.COMPLETED, null, RecordExistenceFilter.NO_RECORD, 1, 10);
 
         assertThat(result.getData()).hasSize(1);
         ArgumentCaptor<UserExplorationCondition> captor = ArgumentCaptor.forClass(UserExplorationCondition.class);
@@ -194,7 +194,7 @@ class MyExplorationServiceTest {
         when(recordMapper.findUserExplorationIdsWithRecord(List.of(1L))).thenReturn(List.of(1L));
 
         PageResponse<MyExplorationListItemResponse> result =
-                myExplorationService.getMyExplorations(1L, ExplorationStatus.COMPLETED, null, RecordFilter.NO_RECORD, 1, 10);
+                myExplorationService.getMyExplorations(1L, ExplorationStatus.COMPLETED, null, RecordExistenceFilter.NO_RECORD, 1, 10);
 
         assertThat(result.getData()).isEmpty();
         assertThat(result.getMeta().getTotalElements()).isZero();
@@ -215,7 +215,7 @@ class MyExplorationServiceTest {
         when(waypointImageMapper.findFirstPerWaypoint(any())).thenReturn(List.of());
 
         PageResponse<MyExplorationListItemResponse> result =
-                myExplorationService.getMyExplorations(1L, ExplorationStatus.COMPLETED, null, RecordFilter.ALL, 1, 10);
+                myExplorationService.getMyExplorations(1L, ExplorationStatus.COMPLETED, null, RecordExistenceFilter.ALL, 1, 10);
 
         assertThat(result.getData()).hasSize(1);
         assertThat(result.getData().get(0).getLastWaypoint().memo()).isEqualTo("완주함, 뿌듯했다");
@@ -242,7 +242,7 @@ class MyExplorationServiceTest {
         when(imageService.generateSignedCloudFrontUrl("records/7/a.jpg", ImageSize.LIST)).thenReturn("https://cdn/records/7/a.jpg");
 
         PageResponse<MyExplorationListItemResponse> result =
-                myExplorationService.getMyExplorations(1L, ExplorationStatus.COMPLETED, null, RecordFilter.ALL, 1, 10);
+                myExplorationService.getMyExplorations(1L, ExplorationStatus.COMPLETED, null, RecordExistenceFilter.ALL, 1, 10);
 
         MyExplorationListItemResponse.RecordSummary summary = result.getData().get(0).getRecord();
         assertThat(summary.recordId()).isEqualTo(7L);

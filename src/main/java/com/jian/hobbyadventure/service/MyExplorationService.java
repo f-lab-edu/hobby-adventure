@@ -13,7 +13,7 @@ import com.jian.hobbyadventure.domain.Waypoint;
 import com.jian.hobbyadventure.domain.WaypointImage;
 import com.jian.hobbyadventure.common.exception.BusinessException;
 import com.jian.hobbyadventure.common.exception.ErrorCode;
-import com.jian.hobbyadventure.dto.request.RecordFilter;
+import com.jian.hobbyadventure.dto.request.RecordExistenceFilter;
 import com.jian.hobbyadventure.dto.response.CompleteExplorationResponse;
 import com.jian.hobbyadventure.dto.response.MyExplorationDetailResponse;
 import com.jian.hobbyadventure.dto.response.MyExplorationListItemResponse;
@@ -54,7 +54,7 @@ public class MyExplorationService {
     private final WaypointImageMapper waypointImageMapper;
     private final ImageService imageService;
 
-    public PageResponse<MyExplorationListItemResponse> getMyExplorations(Long userId, ExplorationStatus status, Long categoryId, RecordFilter recordFilter, int page, int size) {
+    public PageResponse<MyExplorationListItemResponse> getMyExplorations(Long userId, ExplorationStatus status, Long categoryId, RecordExistenceFilter recordFilter, int page, int size) {
         List<Long> explorationIdsInCategory = resolveCategoryFilter(categoryId);
 
         return switch (status) {
@@ -133,8 +133,8 @@ public class MyExplorationService {
         return userExplorations.stream().sorted(rule).toList();
     }
 
-    private PageResponse<MyExplorationListItemResponse> getCompletedExplorations(Long userId, List<Long> explorationIdsInCategory, RecordFilter recordFilter, int page, int size) {
-        List<Long> userExplorationIdsWithoutRecord = resolveRecordFilter(userId, recordFilter);
+    private PageResponse<MyExplorationListItemResponse> getCompletedExplorations(Long userId, List<Long> explorationIdsInCategory, RecordExistenceFilter recordFilter, int page, int size) {
+        List<Long> userExplorationIdsWithoutRecord = resolveRecordExistenceFilter(userId, recordFilter);
 
         UserExplorationCondition condition = UserExplorationCondition.completed(userId, explorationIdsInCategory, userExplorationIdsWithoutRecord);
 
@@ -152,7 +152,7 @@ public class MyExplorationService {
         return PageResponse.of(getListItems(pageUserExplorations, lastWaypointSummaryByUserExplorationId, recordSummaryByUserExplorationId), PageMeta.of(page, size, totalElements));
     }
 
-    private List<Long> resolveRecordFilter(Long userId, RecordFilter recordFilter) {
+    private List<Long> resolveRecordExistenceFilter(Long userId, RecordExistenceFilter recordFilter) {
         return switch (recordFilter) {
             case ALL -> NO_FILTER;
             case NO_RECORD -> getUserExplorationIdsWithoutRecord(userId);
