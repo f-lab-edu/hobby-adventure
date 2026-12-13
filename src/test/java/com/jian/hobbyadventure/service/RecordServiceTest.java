@@ -42,6 +42,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
@@ -265,6 +266,17 @@ class RecordServiceTest {
     }
 
     @Test
+    void getRecords_기록이_없으면_목록을_조회하지_않는다() {
+        when(userExplorationMapper.findAll(completedCondition(null))).thenReturn(List.of(createUserExploration(1L, 1L, 10L, ExplorationStatus.COMPLETED)));
+        when(recordMapper.count(List.of(1L))).thenReturn(0L);
+
+        PageResponse<RecordListItemResponse> result = recordService.getRecords(1L, null, 1, 10);
+
+        assertThat(result.getData()).isEmpty();
+        verify(recordMapper, never()).findPage(anyList(), anyInt(), anyInt());
+    }
+
+    @Test
     void getRecords_record_자체_이미지가_있으면_그_이미지를_사용한다() {
         UserExploration ue = createUserExploration(1L, 1L, 10L, ExplorationStatus.COMPLETED);
         Exploration exploration = createExploration(10L, 5L);
@@ -275,8 +287,8 @@ class RecordServiceTest {
         image.setImageUrl("records/1/own.jpg");
 
         when(userExplorationMapper.findAll(completedCondition(null))).thenReturn(List.of(ue));
-        when(recordMapper.findAllByUserExplorationIds(List.of(1L), 10, 0)).thenReturn(List.of(savedRecord));
-        when(recordMapper.countByUserExplorationIds(List.of(1L))).thenReturn(1L);
+        when(recordMapper.findPage(List.of(1L), 10, 0)).thenReturn(List.of(savedRecord));
+        when(recordMapper.count(List.of(1L))).thenReturn(1L);
         when(recordImageMapper.findAllByRecordIds(List.of(1L))).thenReturn(List.of(image));
         when(userExplorationMapper.findByIdIn(List.of(1L))).thenReturn(List.of(ue));
         when(explorationMapper.findByIdIn(List.of(10L))).thenReturn(List.of(exploration));
@@ -297,8 +309,8 @@ class RecordServiceTest {
         Record savedRecord = createRecord(1L, 1L);
 
         when(userExplorationMapper.findAll(completedCondition(null))).thenReturn(List.of(ue));
-        when(recordMapper.findAllByUserExplorationIds(List.of(1L), 10, 0)).thenReturn(List.of(savedRecord));
-        when(recordMapper.countByUserExplorationIds(List.of(1L))).thenReturn(1L);
+        when(recordMapper.findPage(List.of(1L), 10, 0)).thenReturn(List.of(savedRecord));
+        when(recordMapper.count(List.of(1L))).thenReturn(1L);
         when(recordImageMapper.findAllByRecordIds(List.of(1L))).thenReturn(List.of());
         when(userExplorationMapper.findByIdIn(List.of(1L))).thenReturn(List.of(ue));
         when(explorationMapper.findByIdIn(List.of(10L))).thenReturn(List.of(exploration));

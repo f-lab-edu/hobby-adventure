@@ -38,13 +38,13 @@ public interface RecordMapper {
     @Select("<script>SELECT * FROM records WHERE user_exploration_id IN " +
             "<foreach collection='userExplorationIds' item='id' open='(' separator=',' close=')'>#{id}</foreach>" +
             " ORDER BY created_at DESC LIMIT #{size} OFFSET #{offset}</script>")
-    List<Record> findAllByUserExplorationIds(@Param("userExplorationIds") List<Long> userExplorationIds,
-                                             @Param("size") int size,
-                                             @Param("offset") int offset);
+    List<Record> findPage(@Param("userExplorationIds") List<Long> userExplorationIds,
+                          @Param("size") int size,
+                          @Param("offset") int offset);
 
     @Select("<script>SELECT COUNT(*) FROM records WHERE user_exploration_id IN " +
             "<foreach collection='userExplorationIds' item='id' open='(' separator=',' close=')'>#{id}</foreach></script>")
-    long countByUserExplorationIds(@Param("userExplorationIds") List<Long> userExplorationIds);
+    long count(@Param("userExplorationIds") List<Long> userExplorationIds);
 
     @Update("""
             UPDATE records

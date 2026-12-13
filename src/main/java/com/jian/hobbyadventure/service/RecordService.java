@@ -95,8 +95,6 @@ public class RecordService {
     }
 
     public PageResponse<RecordListItemResponse> getRecords(Long userId, Long categoryId, int page, int size) {
-        int offset = (page - 1) * size;
-
         List<UserExploration> userExplorations = getCompletedUserExplorations(userId, categoryId);
         if (userExplorations.isEmpty()) {
             return PageResponse.of(List.of(), PageMeta.of(page, size, 0));
@@ -104,9 +102,13 @@ public class RecordService {
 
         List<Long> userExplorationIds = userExplorations.stream().map(UserExploration::getId).toList();
 
-        List<Record> records = recordMapper.findAllByUserExplorationIds(userExplorationIds, size, offset);
-        long totalElements = recordMapper.countByUserExplorationIds(userExplorationIds);
+        long totalElements = recordMapper.count(userExplorationIds);
+        if (totalElements == 0) {
+            return PageResponse.of(List.of(), PageMeta.of(page, size, 0));
+        }
 
+        int offset = (page - 1) * size;
+        List<Record> records = recordMapper.findPage(userExplorationIds, size, offset);
         if (records.isEmpty()) {
             return PageResponse.of(List.of(), PageMeta.of(page, size, totalElements));
         }
