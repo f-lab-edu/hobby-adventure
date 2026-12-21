@@ -1,4 +1,4 @@
-package com.jian.hobbyadventure.common.init;
+package com.jian.hobbyadventure.infra.image;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;

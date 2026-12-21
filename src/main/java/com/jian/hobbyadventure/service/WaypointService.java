@@ -17,6 +17,7 @@ import com.jian.hobbyadventure.dto.response.UpdateWaypointResponse;
 import com.jian.hobbyadventure.dto.response.WaypointDetailResponse;
 import com.jian.hobbyadventure.dto.response.WaypointImageResponse;
 import com.jian.hobbyadventure.dto.response.WaypointListItemResponse;
+import com.jian.hobbyadventure.infra.image.ImageService;
 import com.jian.hobbyadventure.repository.mapper.UserExplorationMapper;
 import com.jian.hobbyadventure.repository.mapper.WaypointImageMapper;
 import com.jian.hobbyadventure.repository.mapper.WaypointMapper;

@@ -1,4 +1,4 @@
-package com.jian.hobbyadventure.service;
+package com.jian.hobbyadventure.infra.image;
 
 import com.jian.hobbyadventure.domain.ImageSize;
 import lombok.RequiredArgsConstructor;

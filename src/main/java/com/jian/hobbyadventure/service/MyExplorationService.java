@@ -19,6 +19,7 @@ import com.jian.hobbyadventure.dto.response.MyExplorationDetailResponse;
 import com.jian.hobbyadventure.dto.response.MyExplorationListItemResponse;
 import com.jian.hobbyadventure.dto.response.MyExplorationListItemResponse.LastWaypointSummary;
 import com.jian.hobbyadventure.dto.response.MyExplorationListItemResponse.RecordSummary;
+import com.jian.hobbyadventure.infra.image.ImageService;
 import com.jian.hobbyadventure.repository.condition.UserExplorationCondition;
 import com.jian.hobbyadventure.repository.mapper.CategoryMapper;
 import com.jian.hobbyadventure.repository.mapper.ExplorationMapper;

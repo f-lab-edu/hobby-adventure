@@ -1,4 +1,4 @@
-package com.jian.hobbyadventure.infra.sqs;
+package com.jian.hobbyadventure.infra.viewcount;
 
 import com.jian.hobbyadventure.dto.message.ViewEventMessage;
 import org.junit.jupiter.api.Test;
