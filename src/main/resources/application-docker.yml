@@ -24,14 +24,10 @@ springdoc:
 
 aws:
   s3:
-    endpoint: ${AWS_S3_ENDPOINT}
-    presign-endpoint: ${AWS_S3_PRESIGN_ENDPOINT}
     bucket: ${AWS_S3_BUCKET}
     region: ap-northeast-2
     access-key: ${AWS_ACCESS_KEY}
     secret-key: ${AWS_SECRET_KEY}
-    force-path-style: ${AWS_S3_FORCE_PATH_STYLE:false}
-    create-bucket-on-startup: ${AWS_S3_CREATE_BUCKET_ON_STARTUP:false}
   cloudfront:
     domain: ${AWS_CLOUDFRONT_DOMAIN}
     private-key-path: ${AWS_CLOUDFRONT_PRIVATE_KEY_PATH}
