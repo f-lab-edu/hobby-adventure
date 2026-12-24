@@ -290,7 +290,7 @@ public class RecordService {
     }
 
     private void saveRecordImages(Long recordId, List<MultipartFile> images, int startOrder) {
-        List<String> imageKeys = imageService.saveImages(recordId, images);
+        List<String> imageKeys = imageService.uploadImages("records/" + recordId, images);
         List<RecordImage> recordImages = new ArrayList<>();
         for (int i = 0; i < imageKeys.size(); i++) {
             recordImages.add(RecordImage.create(recordId, imageKeys.get(i), startOrder + i));

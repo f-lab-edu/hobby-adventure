@@ -401,7 +401,7 @@ class RecordServiceTest {
         RecordImage existingImage = createRecordImage(1L, "records/1/old.jpg", 1);
         when(recordImageMapper.findAllByRecordId(1L)).thenReturn(List.of(existingImage));
         MultipartFile newFile = mock(MultipartFile.class);
-        when(imageService.saveImages(eq(1L), anyList())).thenReturn(List.of("records/1/new.jpg"));
+        when(imageService.uploadImages(eq("records/1"), anyList())).thenReturn(List.of("records/1/new.jpg"));
 
         UpdateRecordRequest request = new UpdateRecordRequest(null, null, null, null, null, null, null);
         recordService.updateRecord(1L, 1L, request, List.of(newFile));

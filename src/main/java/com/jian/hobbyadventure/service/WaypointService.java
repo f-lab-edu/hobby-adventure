@@ -208,7 +208,7 @@ public class WaypointService {
     }
 
     private void saveWaypointImages(Long waypointId, List<MultipartFile> files, int startOrder) {
-        List<String> imageKeys = imageService.saveWaypointImages(waypointId, files);
+        List<String> imageKeys = imageService.uploadImages("waypoints/" + waypointId, files);
         List<WaypointImage> waypointImages = new ArrayList<>();
         for (int i = 0; i < imageKeys.size(); i++) {
             waypointImages.add(WaypointImage.create(waypointId, imageKeys.get(i), startOrder + i));

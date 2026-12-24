@@ -39,33 +39,11 @@ public class ImageService {
     @Value("${aws.cloudfront.key-pair-id}")
     private String cloudFrontKeyPairId;
 
-    public List<String> saveImages(Long recordId, List<MultipartFile> files) {
+    public List<String> uploadImages(String directory, List<MultipartFile> files) {
         List<String> keys = new ArrayList<>();
         for (MultipartFile file : files) {
             String ext = extractExtension(file.getOriginalFilename());
-            String key = "records/" + recordId + "/" + UUID.randomUUID() + ext;
-            try {
-                s3Client.putObject(
-                        PutObjectRequest.builder()
-                                .bucket(bucket)
-                                .key(key)
-                                .contentType(file.getContentType())
-                                .build(),
-                        RequestBody.fromInputStream(file.getInputStream(), file.getSize())
-                );
-            } catch (IOException e) {
-                throw new RuntimeException("S3 업로드 실패: " + key, e);
-            }
-            keys.add(key);
-        }
-        return keys;
-    }
-
-    public List<String> saveWaypointImages(Long waypointId, List<MultipartFile> files) {
-        List<String> keys = new ArrayList<>();
-        for (MultipartFile file : files) {
-            String ext = extractExtension(file.getOriginalFilename());
-            String key = "waypoints/" + waypointId + "/" + UUID.randomUUID() + ext;
+            String key = directory + "/" + UUID.randomUUID() + ext;
             try {
                 s3Client.putObject(
                         PutObjectRequest.builder()
