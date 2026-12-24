@@ -64,9 +64,13 @@ public class ImageService {
     public void deleteImages(List<String> keys) {
         if (keys.isEmpty()) return;
 
-        List<ObjectIdentifier> objects = keys.stream()
-                .map(key -> ObjectIdentifier.builder().key(key).build())
-                .toList();
+        List<ObjectIdentifier> objects = new ArrayList<>();
+        for (String key : keys) {
+            objects.add(ObjectIdentifier.builder().key(key).build());
+            for (ImageSize size : ImageSize.values()) {
+                objects.add(ObjectIdentifier.builder().key(withSize(key, size)).build());
+            }
+        }
 
         s3Client.deleteObjects(DeleteObjectsRequest.builder()
                 .bucket(bucket)
