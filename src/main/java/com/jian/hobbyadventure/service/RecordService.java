@@ -161,7 +161,9 @@ public class RecordService {
         validateOwner(userExploration, userId);
 
         List<RecordImage> currentImages = recordImageMapper.findAllByRecordId(recordId);
-        List<Long> deleteImageIds = request.getDeleteImageIds() != null ? request.getDeleteImageIds() : List.of();
+        List<Long> deleteImageIds = request.getDeleteImageIds() != null
+                ? request.getDeleteImageIds().stream().distinct().toList()
+                : List.of();
         int newImageCount = newImages != null ? newImages.size() : 0;
 
         Map<Long, RecordImage> currentImageById = currentImages.stream()

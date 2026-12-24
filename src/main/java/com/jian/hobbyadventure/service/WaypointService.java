@@ -125,7 +125,9 @@ public class WaypointService {
         validateStarted(userExploration);
 
         List<WaypointImage> currentImages = waypointImageMapper.findAllByWaypointId(waypointId);
-        List<Long> deleteImageIds = request.getDeleteImageIds() != null ? request.getDeleteImageIds() : List.of();
+        List<Long> deleteImageIds = request.getDeleteImageIds() != null
+                ? request.getDeleteImageIds().stream().distinct().toList()
+                : List.of();
         int newImageCount = newImages != null ? newImages.size() : 0;
 
         Map<Long, WaypointImage> currentImageById = currentImages.stream()
