@@ -20,6 +20,7 @@ import com.jian.hobbyadventure.dto.response.RecordDetailResponse;
 import com.jian.hobbyadventure.dto.response.RecordImageResponse;
 import com.jian.hobbyadventure.dto.response.RecordListItemResponse;
 import com.jian.hobbyadventure.dto.response.UpdateRecordResponse;
+import com.jian.hobbyadventure.infra.image.ImageService;
 import com.jian.hobbyadventure.repository.condition.UserExplorationCondition;
 import com.jian.hobbyadventure.repository.mapper.CategoryMapper;
 import com.jian.hobbyadventure.repository.mapper.ExplorationMapper;
@@ -160,7 +161,9 @@ public class RecordService {
         validateOwner(userExploration, userId);
 
         List<RecordImage> currentImages = recordImageMapper.findAllByRecordId(recordId);
-        List<Long> deleteImageIds = request.getDeleteImageIds() != null ? request.getDeleteImageIds() : List.of();
+        List<Long> deleteImageIds = request.getDeleteImageIds() != null
+                ? request.getDeleteImageIds().stream().distinct().toList()
+                : List.of();
         int newImageCount = newImages != null ? newImages.size() : 0;
 
         Map<Long, RecordImage> currentImageById = currentImages.stream()
@@ -289,7 +292,7 @@ public class RecordService {
     }
 
     private void saveRecordImages(Long recordId, List<MultipartFile> images, int startOrder) {
-        List<String> imageKeys = imageService.saveImages(recordId, images);
+        List<String> imageKeys = imageService.uploadImages("records/" + recordId, images);
         List<RecordImage> recordImages = new ArrayList<>();
         for (int i = 0; i < imageKeys.size(); i++) {
             recordImages.add(RecordImage.create(recordId, imageKeys.get(i), startOrder + i));

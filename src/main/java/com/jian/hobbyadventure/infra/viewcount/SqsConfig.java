@@ -1,4 +1,4 @@
-package com.jian.hobbyadventure.infra.sqs;
+package com.jian.hobbyadventure.infra.viewcount;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;

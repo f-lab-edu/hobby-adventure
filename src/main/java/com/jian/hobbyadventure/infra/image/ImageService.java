@@ -1,4 +1,4 @@
-package com.jian.hobbyadventure.service;
+package com.jian.hobbyadventure.infra.image;
 
 import com.jian.hobbyadventure.domain.ImageSize;
 import lombok.RequiredArgsConstructor;
@@ -39,33 +39,11 @@ public class ImageService {
     @Value("${aws.cloudfront.key-pair-id}")
     private String cloudFrontKeyPairId;
 
-    public List<String> saveImages(Long recordId, List<MultipartFile> files) {
+    public List<String> uploadImages(String directory, List<MultipartFile> files) {
         List<String> keys = new ArrayList<>();
         for (MultipartFile file : files) {
             String ext = extractExtension(file.getOriginalFilename());
-            String key = "records/" + recordId + "/" + UUID.randomUUID() + ext;
-            try {
-                s3Client.putObject(
-                        PutObjectRequest.builder()
-                                .bucket(bucket)
-                                .key(key)
-                                .contentType(file.getContentType())
-                                .build(),
-                        RequestBody.fromInputStream(file.getInputStream(), file.getSize())
-                );
-            } catch (IOException e) {
-                throw new RuntimeException("S3 업로드 실패: " + key, e);
-            }
-            keys.add(key);
-        }
-        return keys;
-    }
-
-    public List<String> saveWaypointImages(Long waypointId, List<MultipartFile> files) {
-        List<String> keys = new ArrayList<>();
-        for (MultipartFile file : files) {
-            String ext = extractExtension(file.getOriginalFilename());
-            String key = "waypoints/" + waypointId + "/" + UUID.randomUUID() + ext;
+            String key = directory + "/" + UUID.randomUUID() + ext;
             try {
                 s3Client.putObject(
                         PutObjectRequest.builder()
@@ -86,9 +64,13 @@ public class ImageService {
     public void deleteImages(List<String> keys) {
         if (keys.isEmpty()) return;
 
-        List<ObjectIdentifier> objects = keys.stream()
-                .map(key -> ObjectIdentifier.builder().key(key).build())
-                .toList();
+        List<ObjectIdentifier> objects = new ArrayList<>();
+        for (String key : keys) {
+            objects.add(ObjectIdentifier.builder().key(key).build());
+            for (ImageSize size : ImageSize.values()) {
+                objects.add(ObjectIdentifier.builder().key(withSize(key, size)).build());
+            }
+        }
 
         s3Client.deleteObjects(DeleteObjectsRequest.builder()
                 .bucket(bucket)

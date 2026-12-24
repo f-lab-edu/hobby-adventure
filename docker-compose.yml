@@ -35,7 +35,6 @@ services:
           memory: 1024M
     depends_on:
       - mysql
-      - localstack
 
   app-2:
     container_name: app-2
@@ -60,7 +59,6 @@ services:
           memory: 1024M
     depends_on:
       - mysql
-      - localstack
 
   app-3:
     container_name: app-3
@@ -85,7 +83,6 @@ services:
           memory: 1024M
     depends_on:
       - mysql
-      - localstack
 
   mysql:
     image: mysql:8.0
@@ -125,12 +122,3 @@ services:
       - "9104:9104"
     depends_on:
       - mysql
-
-  localstack:
-    image: localstack/localstack:3
-    container_name: localstack
-    ports:
-      - "4566:4566"
-    environment:
-      - SERVICES=s3,sqs
-      - DEFAULT_REGION=ap-northeast-2

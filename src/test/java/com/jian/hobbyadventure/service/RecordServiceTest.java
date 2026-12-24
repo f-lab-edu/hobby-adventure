@@ -17,6 +17,7 @@ import com.jian.hobbyadventure.dto.response.RecordDetailResponse;
 import com.jian.hobbyadventure.dto.response.RecordListItemResponse;
 import com.jian.hobbyadventure.dto.response.UpdateRecordResponse;
 import com.jian.hobbyadventure.dto.response.RecordArchiveCountResponse;
+import com.jian.hobbyadventure.infra.image.ImageService;
 import com.jian.hobbyadventure.repository.condition.UserExplorationCondition;
 import com.jian.hobbyadventure.repository.mapper.CategoryMapper;
 import com.jian.hobbyadventure.repository.mapper.ExplorationMapper;
@@ -400,7 +401,7 @@ class RecordServiceTest {
         RecordImage existingImage = createRecordImage(1L, "records/1/old.jpg", 1);
         when(recordImageMapper.findAllByRecordId(1L)).thenReturn(List.of(existingImage));
         MultipartFile newFile = mock(MultipartFile.class);
-        when(imageService.saveImages(eq(1L), anyList())).thenReturn(List.of("records/1/new.jpg"));
+        when(imageService.uploadImages(eq("records/1"), anyList())).thenReturn(List.of("records/1/new.jpg"));
 
         UpdateRecordRequest request = new UpdateRecordRequest(null, null, null, null, null, null, null);
         recordService.updateRecord(1L, 1L, request, List.of(newFile));

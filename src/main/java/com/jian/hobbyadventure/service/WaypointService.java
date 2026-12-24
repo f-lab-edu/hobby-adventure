@@ -17,6 +17,7 @@ import com.jian.hobbyadventure.dto.response.UpdateWaypointResponse;
 import com.jian.hobbyadventure.dto.response.WaypointDetailResponse;
 import com.jian.hobbyadventure.dto.response.WaypointImageResponse;
 import com.jian.hobbyadventure.dto.response.WaypointListItemResponse;
+import com.jian.hobbyadventure.infra.image.ImageService;
 import com.jian.hobbyadventure.repository.mapper.UserExplorationMapper;
 import com.jian.hobbyadventure.repository.mapper.WaypointImageMapper;
 import com.jian.hobbyadventure.repository.mapper.WaypointMapper;
@@ -124,7 +125,9 @@ public class WaypointService {
         validateStarted(userExploration);
 
         List<WaypointImage> currentImages = waypointImageMapper.findAllByWaypointId(waypointId);
-        List<Long> deleteImageIds = request.getDeleteImageIds() != null ? request.getDeleteImageIds() : List.of();
+        List<Long> deleteImageIds = request.getDeleteImageIds() != null
+                ? request.getDeleteImageIds().stream().distinct().toList()
+                : List.of();
         int newImageCount = newImages != null ? newImages.size() : 0;
 
         Map<Long, WaypointImage> currentImageById = currentImages.stream()
@@ -207,7 +210,7 @@ public class WaypointService {
     }
 
     private void saveWaypointImages(Long waypointId, List<MultipartFile> files, int startOrder) {
-        List<String> imageKeys = imageService.saveWaypointImages(waypointId, files);
+        List<String> imageKeys = imageService.uploadImages("waypoints/" + waypointId, files);
         List<WaypointImage> waypointImages = new ArrayList<>();
         for (int i = 0; i < imageKeys.size(); i++) {
             waypointImages.add(WaypointImage.create(waypointId, imageKeys.get(i), startOrder + i));
